@@ -1,0 +1,115 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+
+  enable:
+    # Correctness — these catch real bugs
+    - errcheck        # unchecked errors
+    - govet           # suspicious constructs (copylocks, lostcancel, printf, shadow)
+    - staticcheck     # the deep static analyzer (absorbs gosimple + stylecheck in v2)
+    - ineffassign     # assignments never used
+    - unused          # unused code
+    - bodyclose       # unclosed HTTP response bodies
+    - rowserrcheck    # unchecked sql.Rows.Err
+    - sqlclosecheck   # unclosed sql.Rows / sql.Stmt
+    - nilerr          # returning nil when err is non-nil
+    - errorlint       # %v where %w belongs; == where errors.Is belongs
+    - contextcheck    # dropped context propagation
+    - noctx           # HTTP requests built without a context
+    - predeclared     # shadowing builtins (len, error, new, ...)
+    - recvcheck       # mixed pointer/value receivers on one type
+    - copyloopvar     # obsolete loop-var copies (Go 1.22+)
+    - makezero        # make([]T, n) followed by append
+    - durationcheck   # multiplying two Durations
+
+    # Style and idiom
+    - revive          # naming, exported docs, error strings
+    - gocritic        # a broad idiom/perf/style checker
+    - misspell        # typos in comments and strings
+    - unconvert       # redundant type conversions
+    - wastedassign
+    - nolintlint      # //nolint must be specific and explained
+
+    # Security
+    - gosec
+
+  settings:
+    errcheck:
+      check-type-assertions: true   # force the comma-ok idiom
+      check-blank: false            # `_ = f()` is an explicit, allowed decision
+
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment            # too noisy; enable per-package when it matters
+
+    staticcheck:
+      checks:
+        - all
+        - -ST1000                   # package comment on every file: too noisy
+        - -ST1003                   # naming — revive's var-naming covers it
+
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: error-naming        # ErrFoo / errFoo
+        - name: error-strings       # lowercase, unpunctuated
+        - name: error-return        # error is the last return value
+        - name: var-naming          # initialisms: userID, apiURL
+        - name: receiver-naming     # short and consistent
+        - name: indent-error-flow   # no else after a return in the if
+        - name: early-return
+        - name: unexported-return
+        - name: context-as-argument # ctx is the first parameter
+        - name: context-keys-type   # no string keys in context.WithValue
+
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - style
+        - performance
+      disabled-checks:
+        - hugeParam                 # fires on value receivers we chose deliberately
+
+    gosec:
+      excludes:
+        - G104                      # duplicate of errcheck
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true        # //nolint:gosec, never a bare //nolint
+
+  exclusions:
+    rules:
+      # Tests get more latitude: fixtures panic, doubles are unexported,
+      # and security rules fire on deliberately-weak test data.
+      - path: _test\.go
+        linters:
+          - gosec
+          - errcheck
+          - noctx
+
+      # Generated code is not ours to lint.
+      - path: \.pb\.go$
+        linters:
+          - errcheck
+          - govet
+          - staticcheck
+          - revive
+          - gocritic
+          - gosec
+
+formatters:
+  enable:
+    - gofumpt      # gofmt, plus a stricter set of rules
+    - goimports    # manages the import block
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/your-org/your-repo   # ← change this: your module path

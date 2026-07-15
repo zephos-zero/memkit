@@ -1,0 +1,189 @@
+# milestone.md — build progress board
+
+Live status for the build defined in
+[`docs/production/rebar-6-production-playbook.md`](docs/production/rebar-6-production-playbook.md).
+Work **one milestone at a time, top to bottom.** Do not start a milestone until the previous
+one is **Closed**. See [`CLAUDE.md`](CLAUDE.md) for the per-milestone loop and the two gates.
+
+## Status legend
+
+| Status | Meaning |
+|---|---|
+| ⬜ Not started | No work begun |
+| 🔵 In progress | Implementing this milestone's tasks only |
+| 🟡 In review | Milestone Report posted — **⛔ human review gate: awaiting reviewer** |
+| 🟠 Verifying | Review approved; writing + executing the manual verification guide |
+| ✅ Closed | Verified, CRs/rules recorded, changie fragments written, module(s) tagged |
+
+## Summary
+
+| # | Milestone | Goal (one line) | Status |
+|---|---|---|---|
+| M0 | Foundations | Multi-module workspace, three empty binaries, config/store/pack **location** resolution, go-boost, changie + goreleaser + CI + Design Charter | ⬜ Not started |
+| M1 | The pack | Schema-first model; **single-declaration edges** (edge desync impossible by construction); pack lint/show; template engine | ⬜ Not started |
+| M2 | Canonical store + linter v1 | Validated typed note store as a pure **location**; new/get/list/update/rm; linter enforces pack invariants | ⬜ Not started |
+| M3 | Typed graph + linter v2 | link/unlink/resolve with inverse **derived** from the single edge rule; desync count a hard 0 | ⬜ Not started |
+| M4 | Rebar as an API | Changesets + `apply` (all-or-nothing, `--dry-run`); first **conversation-sweep** skill-guide (no binary reads it) | ⬜ Not started |
+| M5 | Graph repository | GraphRepository + Neo4j + factory; `neighbors`/`query`/`index`; **token-efficient projection contracts baked in** | ⬜ Not started |
+| M6 | Search / candidates / heal | Hybrid search; deterministic candidate finder (no LLM); `heal`/`audit`; retrieval-regression harness in CI | ⬜ Not started |
+| M7 | Units of work | `get_unit` semantics: singleton default + expanded dossiers, topological ordering | ⬜ Not started |
+| M8 | rebar-mcp | Separate binary/module exposes read surface + gated writes; **three-faces parity test**; duplex client foundation | ⬜ Not started |
+| M9 | The human faces | Obsidian projection (9a) → `rebar-web` editor (9b) → migrations + visual schema editor (9c) | ⬜ Not started |
+| P  | Productionizing | À-la-carte: docs, website, security, testing gates, integrations, observability, release engineering | ⬜ Not started |
+
+---
+
+## Per-milestone gate checklist
+
+Copy this block's checkboxes as each milestone is worked. **Steps 6 → 7 are the two gates and
+must happen in order:** the human review gate (6) fully completes before the manual
+verification guide (7) is written.
+
+Order-of-operations reminder: **the manual verification guide is written *after* the review is
+over, never before** — it must document the reviewed-and-corrected state.
+
+### M0 — Foundations
+**MVP:** the skeleton is production-shaped and the decoupling rules are enforced from commit 1.
+- [ ] 1. Kickoff restatement posted and approved (goal, deliverables, modules/file tree, go-boost deposits, deviations)
+- [ ] 2. Implementation complete — **this milestone only** (later-milestone work is `TODO(M<n>)` + a `NOTES.md` line)
+- [ ] 3. Milestone Report posted
+- [ ] 4. Playbook "Manual test — expect this" run, real output shown (incl. the depguard "break it on purpose")
+- [ ] 5. Design-Review Gate self-assessed (R-BOOST, R-CORE, R-DECOUPLE, R-SCHEMA — each pass/N/A/justified)
+- [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved** (Review checklist walked; changes applied & re-approved if requested)
+- [ ] 6a. Accepted changes recorded as CRs in `docs/CHANGELOG-DECISIONS.md`; lessons added to `docs/RULES-LEDGER.md`
+- [ ] **7. Manual verification guide written** — `docs/verification/M0-verification.md`, full product at M0 *(only after step 6)*
+- [ ] 7a. Verification guide executed by the agent — every step passes
+- [ ] 8. `changie new` fragments per module; green lint + tests; module(s) tagged → **Closed**
+
+### M1 — The pack
+**MVP:** the model is real, and the 36% dead-edge class is impossible by construction.
+- [ ] 1. Kickoff restatement approved
+- [ ] 2. Implementation complete — this milestone only
+- [ ] 3. Milestone Report posted
+- [ ] 4. Playbook manual test run, real output shown (incl. break-it-on-purpose)
+- [ ] 5. Design-Review Gate self-assessed
+- [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved**
+- [ ] 6a. CRs + Rules-Ledger entries recorded
+- [ ] **7. Manual verification guide written** — `docs/verification/M1-verification.md`, full product at M1 *(only after step 6)*
+- [ ] 7a. Verification guide executed — every step passes
+- [ ] 8. changie + green gates + tag → **Closed**
+
+### M2 — Canonical store + linter v1
+**MVP:** a validated canonical store you point at, never one baked into the tool.
+- [ ] 1. Kickoff restatement approved
+- [ ] 2. Implementation complete — this milestone only
+- [ ] 3. Milestone Report posted
+- [ ] 4. Playbook manual test run, real output shown
+- [ ] 5. Design-Review Gate self-assessed
+- [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved**
+- [ ] 6a. CRs + Rules-Ledger entries recorded
+- [ ] **7. Manual verification guide written** — `docs/verification/M2-verification.md`, full product at M2 *(only after step 6)*
+- [ ] 7a. Verification guide executed — every step passes
+- [ ] 8. changie + green gates + tag → **Closed**
+
+### M3 — Typed graph + linter v2
+**MVP:** an enforced typed graph that cannot desync.
+- [ ] 1. Kickoff restatement approved
+- [ ] 2. Implementation complete — this milestone only
+- [ ] 3. Milestone Report posted
+- [ ] 4. Playbook manual test run, real output shown
+- [ ] 5. Design-Review Gate self-assessed
+- [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved**
+- [ ] 6a. CRs + Rules-Ledger entries recorded
+- [ ] **7. Manual verification guide written** — `docs/verification/M3-verification.md`, full product at M3 *(only after step 6)*
+- [ ] 7a. Verification guide executed — every step passes
+- [ ] 8. changie + green gates + tag → **Closed**
+
+### M4 — Rebar as an API
+**MVP:** Rebar as an API, plus a worked how-to guide that teaches an agent to use that API.
+- [ ] 1. Kickoff restatement approved
+- [ ] 2. Implementation complete — this milestone only
+- [ ] 3. Milestone Report posted
+- [ ] 4. Playbook manual test run, real output shown (incl. `rebar --help | grep -c skill` → 0)
+- [ ] 5. Design-Review Gate self-assessed (incl. grep every binary for `skills/` → zero hits)
+- [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved**
+- [ ] 6a. CRs + Rules-Ledger entries recorded
+- [ ] **7. Manual verification guide written** — `docs/verification/M4-verification.md`, full product at M4 *(only after step 6)*
+- [ ] 7a. Verification guide executed — every step passes
+- [ ] 8. changie + green gates + tag → **Closed**
+
+### M5 — Graph repository
+**MVP:** the graph is queryable, cheaply.
+- [ ] 1. Kickoff restatement approved
+- [ ] 2. Implementation complete — this milestone only
+- [ ] 3. Milestone Report posted
+- [ ] 4. Playbook manual test run, real output shown (incl. kill-Neo4j / canonical-never-blocks)
+- [ ] 5. Design-Review Gate self-assessed
+- [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved**
+- [ ] 6a. CRs + Rules-Ledger entries recorded
+- [ ] **7. Manual verification guide written** — `docs/verification/M5-verification.md`, full product at M5 *(only after step 6)*
+- [ ] 7a. Verification guide executed — every step passes
+- [ ] 8. changie + green gates + tag → **Closed**
+
+### M6 — Search / candidates / heal
+**MVP:** the graph connects itself, with your approval — and can't silently regress.
+- [ ] 1. Kickoff restatement approved
+- [ ] 2. Implementation complete — this milestone only
+- [ ] 3. Milestone Report posted
+- [ ] 4. Playbook manual test run, real output shown (incl. `make retrieval-test`)
+- [ ] 5. Design-Review Gate self-assessed
+- [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved**
+- [ ] 6a. CRs + Rules-Ledger entries recorded
+- [ ] **7. Manual verification guide written** — `docs/verification/M6-verification.md`, full product at M6 *(only after step 6)*
+- [ ] 7a. Verification guide executed — every step passes
+- [ ] 8. changie + green gates + tag → **Closed**
+
+### M7 — Units of work
+**MVP:** "give me the full record" works.
+- [ ] 1. Kickoff restatement approved
+- [ ] 2. Implementation complete — this milestone only
+- [ ] 3. Milestone Report posted
+- [ ] 4. Playbook manual test run, real output shown (incl. max_size sabotage)
+- [ ] 5. Design-Review Gate self-assessed
+- [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved**
+- [ ] 6a. CRs + Rules-Ledger entries recorded
+- [ ] **7. Manual verification guide written** — `docs/verification/M7-verification.md`, full product at M7 *(only after step 6)*
+- [ ] 7a. Verification guide executed — every step passes
+- [ ] 8. changie + green gates + tag → **Closed**
+
+### M8 — rebar-mcp
+**MVP:** an AI can use the KB — cheaply and consistently.
+- [ ] 1. Kickoff restatement approved
+- [ ] 2. Implementation complete — this milestone only
+- [ ] 3. Milestone Report posted
+- [ ] 4. Playbook manual test run, real output shown (incl. `make parity-test`)
+- [ ] 5. Design-Review Gate self-assessed (R-FACES parity green is the headline; agent-architect zero-source-read budget)
+- [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved**
+- [ ] 6a. CRs + Rules-Ledger entries recorded
+- [ ] **7. Manual verification guide written** — `docs/verification/M8-verification.md`, full product at M8 *(only after step 6)*
+- [ ] 7a. Verification guide executed — every step passes
+- [ ] 8. changie + green gates + tag → **Closed**
+
+### M9 — The human faces (9a → 9b → 9c)
+**MVP:** open it in Obsidian and it's pleasant; review and fix it visually; remodel without fear.
+> Largest milestone. Work as three reviewable sub-increments; **each 9x gets its own human
+> review gate and its own verification guide** before the next begins.
+- [ ] **9a** — View engine + Obsidian projection: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9a-verification.md` *(after review)* → execute → tag
+- [ ] **9b** — `rebar-web` instance editor: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9b-verification.md` *(after review)* → execute → tag
+- [ ] **9c** — Migrations + visual schema editor: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9c-verification.md` *(after review)* → execute → tag
+- [ ] M9 closed once 9a, 9b, 9c are each verified and tagged
+
+### P — Productionizing (à-la-carte; each item independently shippable)
+Menu, not one MVP — pick items when the pain is real; all exist before 1.0. Each shipped item
+still passes a **human review gate** and gets a verification note appended to
+`docs/verification/P-verification.md`.
+- [ ] P1 — Documentation (Markdown-first, ships with code)
+- [ ] P2 — Website (Hugo static site)
+- [ ] P3 — Security & hardening (auth/RBAC, `rebar verify`, backup, secrets, supply chain)
+- [ ] P4 — Testing & quality gates (parity + retrieval-regression + agent token-budget as permanent CI gates)
+- [ ] P5 — More integrations & real depth (generator framework, skills cookbook, 2nd graph driver, 2nd view, agent-architect memory)
+- [ ] P6 — Observability & performance (structured logging, apply-report audit trail, caching, watch mode)
+- [ ] P7 — Release engineering (per-module goreleaser + changie; published versioned JSON schemas; compatibility matrix)
+
+---
+
+## Review log (append one row per completed review)
+
+| Milestone | Reviewed (date) | Verdict | CRs raised | Rules-Ledger entries | Verification guide |
+|---|---|---|---|---|---|
+| _(none yet)_ | | | | | |
