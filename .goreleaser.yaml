@@ -1,0 +1,69 @@
+# goreleaser — monorepo mode: one config, three independently-built binaries.
+# Each binary is its own Go module (cli/, mcp/, web/); `dir` chdirs into it.
+# Per-module changelogs are managed by changie, so goreleaser's own changelog
+# is disabled here.
+#
+# NOTE: real release builds require a published go-boost tag (the modules pin a
+# floor of v0.1.0 during co-development); until then this config is validated
+# with `goreleaser check` but not run end-to-end. Release engineering is P7.
+version: 2
+
+project_name: memkit
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - id: memkit
+    dir: memkit
+    main: .
+    binary: memkit
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+  - id: memkit-mcp
+    dir: memkit-mcp
+    main: .
+    binary: memkit-mcp
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+  - id: memkit-web
+    dir: memkit-web
+    main: .
+    binary: memkit-web
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - id: default
+    builds:
+      - memkit
+      - memkit-mcp
+      - memkit-web
+    name_template: "{{ .Binary }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        format: zip
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  disable: true
+
+release:
+  draft: true

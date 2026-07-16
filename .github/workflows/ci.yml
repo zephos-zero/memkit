@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout memkit
+        uses: actions/checkout@v4
+
+      # go-boost is co-developed as a sibling module until it is published as a
+      # pinned tag (the modules pin a v0.1.0 floor during co-development). Check
+      # it out beside the repo and wire a throwaway workspace so imports resolve.
+      - name: Checkout go-boost (sibling)
+        uses: actions/checkout@v4
+        with:
+          repository: zephos-zero/go-boost
+          path: go-boost
+          ref: main
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+
+      - name: Create workspace
+        run: go work init ./core ./memkit ./memkit-mcp ./memkit-web ./go-boost
+
+      - name: Build all modules
+        run: |
+          set -e
+          for m in core memkit memkit-mcp memkit-web; do (cd "$m" && go build ./...); done
+
+      - name: Test (race) all modules
+        run: |
+          set -e
+          for m in core memkit memkit-mcp memkit-web; do (cd "$m" && go test -race ./...); done
+
+      - name: Install golangci-lint
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh \
+            | sh -s -- -b "$(go env GOPATH)/bin" v2.8.0
+
+      - name: Lint (base + R-CORE depguard + R-BOOST no-utils)
+        run: |
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          make lint
+
+      - name: Validate changie configuration
+        run: |
+          curl -sSfL "https://github.com/miniscruff/changie/releases/latest/download/changie_$(uname -s)_$(uname -m).tar.gz" \
+            | tar -xz -C "$(go env GOPATH)/bin" changie || go install github.com/miniscruff/changie@latest
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          changie new --interactive=false -j memkit -k Added -b "ci config validation" --dry-run > /dev/null
