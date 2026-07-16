@@ -1,0 +1,67 @@
+name: Release
+
+# The FLAT tag is the release trigger and drives one goreleaser run producing one
+# GitHub release with every binary. The per-module tags (core/vX.Y.Z,
+# memkit/vX.Y.Z, ...) exist only so the Go toolchain can resolve each module;
+# they must never trigger a second release, hence the explicit 'v*' filter and
+# the guard below.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  goreleaser:
+    runs-on: ubuntu-latest
+    # A prefixed tag such as `memkit/v0.2.0` also matches the `v*` pattern on
+    # some refs; only the bare flat tag may cut a release.
+    if: ${{ !contains(github.ref_name, '/') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+
+      # A tag that does not build is a tag that should not have been pushed.
+      # No go.work here: this must build from published dependencies alone.
+      - name: Build and test at the tag (no workspace)
+        run: |
+          set -e
+          for m in core memkit memkit-mcp memkit-web; do (cd "$m" && go build ./... && go test ./...); done
+
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # A release is not real until it resolves from a clean module cache with no
+  # go.work. A local tag is indistinguishable from a published one in
+  # `git tag -l`; this is the gate that makes the release a fact.
+  verify:
+    needs: goreleaser
+    runs-on: ubuntu-latest
+    if: ${{ !contains(github.ref_name, '/') }}
+    steps:
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+      - name: go install the CLI at the published tag
+        run: |
+          set -euo pipefail
+          ver="${GITHUB_REF_NAME}"
+          cd "$(mktemp -d)"
+          go install "github.com/${GITHUB_REPOSITORY}/memkit@${ver}"
+          out="$("$(go env GOPATH)/bin/memkit" version)"
+          echo "memkit version -> $out"
+          case "$out" in
+            *"${ver#v}"*) echo "ok — reports the published version" ;;
+            *) echo "::error::expected ${ver#v}, got: $out"; exit 1 ;;
+          esac

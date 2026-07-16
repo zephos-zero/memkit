@@ -1,5 +1,14 @@
 # Build output
 /bin/
+/dist/
+
+# `go build ./...` inside a module dir drops a binary named after the directory.
+# The dirs are named for their binaries (R-TAGPATH: `go install .../memkit/memkit`
+# must produce `memkit`), so these collide with the source dirs' own names.
+/core/core
+/memkit/memkit
+/memkit-mcp/memkit-mcp
+/memkit-web/memkit-web
 
 # Go workspace file — a local dev convenience (points at the go-boost sibling);
 # released builds pin a published go-boost tag instead. Not committed.
