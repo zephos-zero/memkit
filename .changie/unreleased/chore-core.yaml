@@ -1,0 +1,4 @@
+component: core
+kind: chore
+body: scaffold the multi-module workspace, release rails, and CI
+time: 2026-07-16T05:45:44.700000000+01:00
