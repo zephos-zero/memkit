@@ -20,4 +20,12 @@ alongside the [Design Charter](DESIGN-CHARTER.md).
 
 ## Entries
 
-_No entries yet. The first review (M0 gate) appends here._
+### R-LEDGER-001 — Resolution is a binary concern
+- **Rule:** the core library accepts already-resolved locations (e.g. a `storeDir`). Never put flag/env/config precedence or XDG/native-dir defaults in core — those belong to the binary.
+- **Why:** the library must not be "smart" about where its inputs come from; keeping resolution out of core keeps it portable and table-testable.
+- **Origin:** M0 review / CR-010.
+
+### R-LEDGER-002 — Boost utilities are cross-platform
+- **Rule:** go-boost utilities that touch the OS (paths, directories) must be correct on every target we compile for, including Windows. Build-tag OS-specific behavior; never assume Unix.
+- **Why:** we cross-compile to Windows; a Unix-only assumption ships broken paths.
+- **Origin:** M0 review / CR-012.

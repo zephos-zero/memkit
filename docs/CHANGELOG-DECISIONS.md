@@ -45,4 +45,28 @@ are recorded here to keep those references resolvable. They are re-stated in mem
 
 ## M0 decisions
 
-_Recorded after the M0 human review (gate step 6a)._
+### CR-009 — Product name is memkit
+- **Decision:** modules `github.com/zephos-zero/memkit/core[-cli|-mcp|-web]`, binaries `memkit`/`memkit-mcp`/`memkit-web`, env `MEMKIT_*`, domain `memkit.dev`.
+- **Rationale:** owner's choice over the shortlist; clear in the knowledge-graph niche, org-scoped Go path unambiguous (see NAMING.md).
+- **Origin:** M0 review.
+
+### CR-010 — Location/config resolution is a binary concern
+- **Decision:** the core library takes already-resolved paths (a store directory); precedence (flag › env › config) and XDG/native defaults live in the binary, never in the library.
+- **Rationale:** the library must not be "smart" about where its inputs come from; this keeps core portable and testable.
+- **Ripples:** M2 `NoteRepository` takes a resolved `storeDir`; mcp/web resolve their own locations.
+- **Origin:** M0 review. → R-LEDGER-001.
+
+### CR-011 — Version renders as "<name> v<version>"; machine formats keep raw semver
+- **Decision:** `buildinfo.RenderText` uses `fmt.Sprintf` with a leading `v`; JSON/YAML carry the bare semver.
+- **Rationale:** the `v` is a human display convention; machines want the raw value.
+- **Origin:** M0 review.
+
+### CR-012 — go-boost utilities are cross-platform; store default is the data dir
+- **Decision:** `xdg` maps to native dirs on Windows (`%LocalAppData%`/`%AppData%`) via build tags; the store defaults to `<data dir>/memkit/store` (`~/.local/share` on Unix).
+- **Rationale:** we cross-compile to Windows, so OS-touching utilities must be correct there.
+- **Origin:** M0 review. → R-LEDGER-002.
+
+### CR-013 — Commit & release convention: gitmoji + deliberate semver
+- **Decision:** `<gitmoji> <scope>: <summary>` commit/changie titles; a feature is a minor bump, everything else a patch, and major is never auto-bumped (a module-path change is manual).
+- **Rationale:** atomic, consistent history and safe versioning.
+- **Origin:** M0 review (see CLAUDE.md → Commit & changelog discipline).
