@@ -39,6 +39,7 @@ $ <command>
 ### 4. Decoupling & charter spot-checks (as applicable at M<N>)
 - [ ] No pack/store/skill literal leaked into a binary: `<grep command>` → expected: no hits
 - [ ] `golangci-lint run ./...` (depguard proves R-CORE) → expected: `0 issues`
+- [ ] `make gates` (R-TAGPATH + R-NOREPLACE) → expected: all `ok`
 - [ ] <other charter invariants relevant at this milestone>
 
 ### 5. Break-it-on-purpose (negative tests)
@@ -48,9 +49,24 @@ $ <sabotage command>
 <expected error + non-zero exit>
 ```
 
+### 6. The release is real, not just tagged (R-LEDGER-006)
+**Run this from a scratch directory with no `go.work`.** A local tag is
+indistinguishable from a published one in `git tag -l`; a workspace hides an
+unfetchable dependency. This step is what separates a release from a claim — M0
+reported four tags that could never be fetched.
+```
+$ cd "$(mktemp -d)"
+$ go install github.com/zephos-zero/memkit/memkit@<version>
+$ memkit version
+memkit v<version>
+```
+- [ ] The published version resolves and the binary reports the tagged version
+- [ ] All module tags at the release commit share one version (R-LOCKSTEP)
+
 ## Result
 - [ ] Every step above produced its expected output
 - [ ] Negative tests failed loudly as expected
-- [ ] Exit gate green: `rebar lint` + tests + `golangci-lint`
+- [ ] Exit gate green: `make lint` + `make test` + `make gates`
+- [ ] Merged to `main`, released, and the release proven from a clean clone
 
 **Verified by:** <name> — **date:** <YYYY-MM-DD>
