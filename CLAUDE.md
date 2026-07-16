@@ -42,11 +42,15 @@ implementation.
 4. **⛔ Human review gate** — stop and hand off (see below).
 5. **After approval:** apply requested changes, record CRs + Rules-Ledger entries, **then
    write the manual verification guide** (see below) and execute it.
-6. **Close = merge + release + verify.** Merge the worktree into `main` (`--no-ff`), delete the
-   worktree branch, cut the release (`scripts/release.sh vX.Y.Z` — batches the changelog, pins
-   requires, annotated tags on one commit), push, then **prove it from a clean clone**
-   (`go install …@vX.Y.Z`). Only then is the milestone Closed. See
-   [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md) §7.
+6. **Close = merge + cut + prove.** Merge the worktree into `main` (`--no-ff`), delete the
+   worktree branch, **cut** the release (`make release VERSION=vX.Y.Z` — batches the changelog,
+   pins requires, annotated tags all on one commit), then **prove the cut**
+   (`make release-verify VERSION=vX.Y.Z`). All of this is **local**. Only then is the milestone
+   Closed.
+   **Publishing is a separate act** (`make publish VERSION=vX.Y.Z`) — done whenever you're ready,
+   and *never* a close criterion: it needs a remote and published dependencies, neither of which
+   the milestone controls. Cut early, publish late; a local tag is free to fix, a published one
+   is permanent. See [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md) §4/§7.
 
 ## The two gates — mandatory, in this order
 
@@ -158,10 +162,12 @@ The full rationale, evidence, and CI gates: [`docs/RELEASE-ENGINEERING.md`](docs
 - Clear over clever; explicitness over magic; duplication over premature abstraction.
 - No interface with a single implementation. Handle each error exactly once. Every goroutine
   has a stop condition and a waiter. Run `-race` in CI.
-- Commit or push only when asked. **Exit gate per milestone:** green `memkit lint` + green tests
-  + green `golangci-lint` → **merge the worktree into `main`** → **release** (`scripts/release.sh
-  vX.Y.Z`) → **verify from a clean clone**. "Tag the affected module(s)" is *not* a close: M0 was
-  marked Closed with every commit unmerged and four tags nothing could fetch (R-LEDGER-005/006).
+- Commit or push only when asked. **Exit gate per milestone:** green `make lint` + `make test` +
+  `make gates` → **merge the worktree into `main`** → **cut** (`make release VERSION=vX.Y.Z`) →
+  **prove the cut** (`make release-verify`) — all local. "Tag the affected module(s)" is *not* a
+  close: M0 was marked Closed with every commit unmerged and four structurally broken tags
+  (R-LEDGER-005/006). **Publishing** (`make publish`) is separate and never gates a close
+  (R-LEDGER-008).
 
 ## Commit & changelog discipline
 

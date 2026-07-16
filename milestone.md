@@ -12,8 +12,8 @@ one is **Closed**. See [`CLAUDE.md`](CLAUDE.md) for the per-milestone loop and t
 | ⬜ Not started | No work begun |
 | 🔵 In progress | Implementing this milestone's tasks only |
 | 🟡 In review | Milestone Report posted — **⛔ human review gate: awaiting reviewer** |
-| 🟠 Verifying | Review approved; writing + executing the manual verification guide, then merging + releasing |
-| ✅ Closed | Verified, CRs/rules recorded, **merged to `main`**, **released and tagged**, and the release **proven from a clean clone** |
+| 🟠 Verifying | Review approved; writing + executing the manual verification guide, then merging + cutting |
+| ✅ Closed | Verified, CRs/rules recorded, **merged to `main`**, **cut** (annotated tags on the release commit), and the cut **proven by `make release-verify`**. Publication is *not* required — see the Releases table. |
 
 ## Summary
 
@@ -42,10 +42,14 @@ verification guide (7) is written.
 Order-of-operations reminder: **the manual verification guide is written *after* the review is
 over, never before** — it must document the reviewed-and-corrected state.
 
-**A milestone is not Closed until it is merged and released** (steps 8–10, CR-018). M0 was once
-marked ✅ Closed with all fourteen commits stranded on an unmerged worktree and four tags nothing
-could fetch. "Green tests, then tag" is not a close; a tag that exists only locally is
-indistinguishable from a published one. See [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md) §7.
+**A milestone is not Closed until it is merged and cut** (steps 9–11, CR-018/CR-020). M0 was once
+marked ✅ Closed with all fourteen commits stranded on an unmerged worktree and four structurally
+broken tags. "Green tests, then tag" is not a close.
+
+**Publishing is deliberately *not* a close criterion** (CR-020, R-LEDGER-008): it needs a remote
+and published dependencies — neither is the milestone's to grant, and requiring it would deadlock
+the build. Cutting is local and reversible; publishing is remote and permanent. Track the two
+separately in the Releases table below. See [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md) §4/§7.
 
 ### M0 — Foundations
 **MVP:** the skeleton is production-shaped and the decoupling rules are enforced from commit 1.
@@ -60,8 +64,9 @@ indistinguishable from a published one. See [`docs/RELEASE-ENGINEERING.md`](docs
 - [ ] 7a. Verification guide executed by the agent — every step passes
 - [ ] 8. Green lint + tests + `golangci-lint`
 - [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
-- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
-- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M1 — The pack
 **MVP:** the model is real, and the 36% dead-edge class is impossible by construction.
@@ -76,8 +81,9 @@ indistinguishable from a published one. See [`docs/RELEASE-ENGINEERING.md`](docs
 - [ ] 7a. Verification guide executed — every step passes
 - [ ] 8. Green gates (lint + tests + `golangci-lint`)
 - [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
-- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
-- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M2 — Canonical store + linter v1
 **MVP:** a validated canonical store you point at, never one baked into the tool.
@@ -92,8 +98,9 @@ indistinguishable from a published one. See [`docs/RELEASE-ENGINEERING.md`](docs
 - [ ] 7a. Verification guide executed — every step passes
 - [ ] 8. Green gates (lint + tests + `golangci-lint`)
 - [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
-- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
-- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M3 — Typed graph + linter v2
 **MVP:** an enforced typed graph that cannot desync.
@@ -108,8 +115,9 @@ indistinguishable from a published one. See [`docs/RELEASE-ENGINEERING.md`](docs
 - [ ] 7a. Verification guide executed — every step passes
 - [ ] 8. Green gates (lint + tests + `golangci-lint`)
 - [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
-- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
-- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M4 — Rebar as an API
 **MVP:** Rebar as an API, plus a worked how-to guide that teaches an agent to use that API.
@@ -124,8 +132,9 @@ indistinguishable from a published one. See [`docs/RELEASE-ENGINEERING.md`](docs
 - [ ] 7a. Verification guide executed — every step passes
 - [ ] 8. Green gates (lint + tests + `golangci-lint`)
 - [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
-- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
-- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M5 — Graph repository
 **MVP:** the graph is queryable, cheaply.
@@ -140,8 +149,9 @@ indistinguishable from a published one. See [`docs/RELEASE-ENGINEERING.md`](docs
 - [ ] 7a. Verification guide executed — every step passes
 - [ ] 8. Green gates (lint + tests + `golangci-lint`)
 - [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
-- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
-- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M6 — Search / candidates / heal
 **MVP:** the graph connects itself, with your approval — and can't silently regress.
@@ -156,8 +166,9 @@ indistinguishable from a published one. See [`docs/RELEASE-ENGINEERING.md`](docs
 - [ ] 7a. Verification guide executed — every step passes
 - [ ] 8. Green gates (lint + tests + `golangci-lint`)
 - [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
-- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
-- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M7 — Units of work
 **MVP:** "give me the full record" works.
@@ -172,8 +183,9 @@ indistinguishable from a published one. See [`docs/RELEASE-ENGINEERING.md`](docs
 - [ ] 7a. Verification guide executed — every step passes
 - [ ] 8. Green gates (lint + tests + `golangci-lint`)
 - [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
-- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
-- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M8 — rebar-mcp
 **MVP:** an AI can use the KB — cheaply and consistently.
@@ -188,8 +200,9 @@ indistinguishable from a published one. See [`docs/RELEASE-ENGINEERING.md`](docs
 - [ ] 7a. Verification guide executed — every step passes
 - [ ] 8. Green gates (lint + tests + `golangci-lint`)
 - [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
-- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
-- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M9 — The human faces (9a → 9b → 9c)
 **MVP:** open it in Obsidian and it's pleasant; review and fix it visually; remodel without fear.
@@ -213,6 +226,16 @@ still passes a **human review gate** and gets a verification note appended to
 - [ ] P7 — Release engineering (per-module goreleaser + changie; published versioned JSON schemas; compatibility matrix)
 
 ---
+
+## Releases
+
+One row per cut version. **Cut** is local and closes a milestone; **Published** is a separate,
+irreversible act. A cut that stays unpublished is fine — but it stays *visible* here, so the
+split never quietly becomes "we'll do release engineering later" (R-LEDGER-008).
+
+| Version | Milestone | Cut | Published | Notes |
+|---|---|---|---|---|
+| _(none yet)_ | | | | |
 
 ## Review log (append one row per completed review)
 

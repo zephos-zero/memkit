@@ -49,24 +49,34 @@ $ <sabotage command>
 <expected error + non-zero exit>
 ```
 
-### 6. The release is real, not just tagged (R-LEDGER-006)
-**Run this from a scratch directory with no `go.work`.** A local tag is
-indistinguishable from a published one in `git tag -l`; a workspace hides an
-unfetchable dependency. This step is what separates a release from a claim — M0
-reported four tags that could never be fetched.
+### 6. The cut is valid (R-LEDGER-005) — local, offline
+A local tag is indistinguishable from a published one in `git tag -l`, so the cut
+has to be proven structurally. This catches every defect M0 shipped: tags on the
+wrong commit, lightweight tags, an empty changelog, an unfetchable module path.
+```
+$ make release-verify VERSION=<version>
+verify-release: PASSED — <version> is a valid CUT.
+```
+- [ ] The cut passes `release-verify` (this is what closes the milestone)
+
+### 7. If — and only if — this version was published (R-LEDGER-006)
+Publishing is a **separate act** and is *not* required to close a milestone. Skip
+this section for an unpublished cut, and record it as `Cut` in milestone.md's
+Releases table. Only run it once `make publish` has actually pushed:
 ```
 $ cd "$(mktemp -d)"
 $ go install github.com/zephos-zero/memkit/memkit@<version>
 $ memkit version
 memkit v<version>
 ```
-- [ ] The published version resolves and the binary reports the tagged version
-- [ ] All module tags at the release commit share one version (R-LOCKSTEP)
+- [ ] N/A — cut but not published, recorded as such, **or**
+- [ ] The published version resolves from a clean clone and reports the tagged version
 
 ## Result
 - [ ] Every step above produced its expected output
 - [ ] Negative tests failed loudly as expected
 - [ ] Exit gate green: `make lint` + `make test` + `make gates`
-- [ ] Merged to `main`, released, and the release proven from a clean clone
+- [ ] Merged to `main`, **cut**, and the cut proven by `make release-verify`
+- [ ] The version's true state (cut / published) recorded in milestone.md's Releases table — never overclaimed
 
 **Verified by:** <name> — **date:** <YYYY-MM-DD>

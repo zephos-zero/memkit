@@ -140,21 +140,57 @@ promising v1.0 stability while the rest churns at v0. That is the only trigger.
 
 ---
 
-## 4. The release sequence
+## 4. Releasing — two acts, two proofs
 
-### go-boost (library)
+**Cutting a release and publishing it are different acts.** Conflating them is a trap we already
+fell into: an earlier draft of this document made publication a precondition for closing a
+milestone, which — since memkit has no remote — meant M0 could never close and M1 could never
+start. That was wrong.
+
+| | **Cut** (local) | **Publish** (remote) |
+|---|---|---|
+| What | changelog batched, requires pinned, release commit, **annotated** tags all on one commit | push main + tags → CI → GitHub release |
+| Needs | nothing but the repo | a remote; **every dependency already published** |
+| Proof | `make release-verify` — structural, offline | clean-clone `go install …@vX.Y.Z` |
+| Milestone | **closes on this** | independent — whenever you're ready |
+| Reversible | **yes** — free to fix and re-cut | **never** — the proxy caches it forever |
+
+**A milestone closes on the cut.** Cut `v0.1.0`, work the next milestone, cut `v0.2.0`, publish
+both when you choose.
+
+### Why cut ≠ publish (don't re-derive the wrong rule)
+
+It is tempting to insist a release "isn't real until you can `go install` it". Resist it — the
+evidence says otherwise:
+
+- **Every M0 defect was locally detectable.** Unfetchable module paths, tags pointing at the
+  docs commit instead of the release, lightweight tags, a core module tagged over an empty
+  changelog, nothing merged to `main`. **Not one needed a remote to catch.**
+- **Being unpushed was never the lie.** M0's `NOTES.md` honestly said "module tags are local
+  markers". The lie was marking ✅ **Closed** over a cut that was structurally broken and
+  unmerged. The failure mode is **overclaiming**, not under-pushing — which is what R-LEDGER-006
+  now says.
+- **Cutting early and publishing late is *safer*.** A local tag is free to fix; a published one
+  is immortal.
+
+The real cost of decoupling is the opposite of what it looks like: publishing N accumulated cuts
+makes N versions immortal at once, so `make release-verify` carries **more** weight in this mode,
+not less. It runs at every cut, never deferred to publish time.
+
+### 4a. Cut (local — no network)
+
+**go-boost** (library):
 
 ```bash
 changie batch vX.Y.Z && changie merge
 git commit -m "🚀 release: vX.Y.Z"     # the changelog, and nothing else
 git tag -a vX.Y.Z -m vX.Y.Z            # annotated, always
-git push origin main && git push origin vX.Y.Z
 ```
 
-### memkit (SDK)
+**memkit** (SDK):
 
 ```bash
-scripts/release.sh vX.Y.Z [--dry-run]
+make release VERSION=vX.Y.Z [DRY=--dry-run]
 ```
 
 which does, in order:
@@ -166,19 +202,39 @@ which does, in order:
 4. commit `🚀 release: vX.Y.Z`.
 5. **annotated** tags — flat `vX.Y.Z` **and** `<dir>/vX.Y.Z` for every module — all on that one
    commit.
-6. push. The flat tag triggers goreleaser → one GitHub release: three binaries × six platforms,
-   a checksummed source archive, and checksums.
 
-### A release is not real until it resolves from a clean clone
+Then prove it:
+
+```bash
+make release-verify VERSION=vX.Y.Z
+```
+
+Offline, and it asserts exactly the things M0 got wrong: the flat tag is at HEAD; every module
+tag exists **and points at that same commit**; every tag is **annotated**; no module is tagged at
+a second version (R-LOCKSTEP); the changelog has a **non-empty** section for the version; module
+paths match their directories and no go.mod carries a `replace`.
+
+### 4b. Publish (remote — irreversible)
+
+```bash
+make publish VERSION=vX.Y.Z [DRY=--dry-run]
+```
+
+**Preconditions, all enforced:** the cut passes `release-verify`; an `origin` remote exists; the
+tag is an **ancestor of `main`**; and **every dependency is already published** — memkit must not
+be published before go-boost `vX.Y.Z`, because its go.mod requires it and would otherwise ship
+unbuildable.
+
+The push of the flat tag triggers goreleaser → one GitHub release (three binaries × six
+platforms, a checksummed source archive, checksums), and CI then verifies:
 
 ```bash
 cd "$(mktemp -d)"
 go install github.com/zephos-zero/memkit/memkit@vX.Y.Z && memkit version
 ```
 
-No `go.work`, no local module cache shortcut. **A local tag is indistinguishable from a
-published one in `git tag -l`** — that is precisely how M0 reported four tags that could never
-be fetched. Run this, or the release is a claim rather than a fact.
+No `go.work`, no module-cache shortcut. **This is what licenses the word *published*** — and
+nothing else does.
 
 **Published versions are immutable.** Once fetched, `proxy.golang.org` and `sum.golang.org`
 cache a version permanently; re-pointing a published tag hands every existing consumer an
@@ -241,18 +297,32 @@ Because none of the above survives on vigilance — all of it already got past a
 
 ## 7. The milestone close sequence
 
-A milestone is **not Closed** until it is merged and released. The old exit gate — "green lint +
+A milestone is **not Closed** until it is merged and **cut**. The old exit gate — "green lint +
 tests, then tag the affected module(s)" — is what allowed M0 to be closed with nothing merged and
-nothing fetchable.
+nothing valid.
 
 ```
 6.  ⛔ HUMAN REVIEW GATE          →  6a. CRs + Rules-Ledger entries
 7.  Verification guide written, then executed
-8.  Merge the worktree into main (--no-ff), delete the worktree branch
-9.  Release — scripts/release.sh vX.Y.Z, then push
-10. Verify from a clean clone (§4)
+8.  Green gates — make lint, make test, make gates
+9.  Merge the worktree into main (--no-ff), delete the worktree branch
+10. Cut  — make release VERSION=vX.Y.Z          (local; §4a)
+11. Prove — make release-verify VERSION=vX.Y.Z  (local; offline)
                                   →  ✅ Closed
+
+    Publish — make publish VERSION=vX.Y.Z       (§4b)
+              a SEPARATE act, whenever you are ready. Not part of Closed.
 ```
 
-Steps 8–10 are not optional and not deferrable to "P7". A milestone that is not merged and not
-released is **In progress**, whatever the board says.
+Steps 9–11 are not optional and not deferrable to "P7". A milestone that is not merged and not
+cut is **In progress**, whatever the board says.
+
+**Publishing is deliberately not a close criterion.** It depends on a remote existing and on
+every dependency being published — conditions outside the milestone's control, which would
+otherwise make a milestone permanently uncloseable and block all downstream work. Track it
+per-version in `milestone.md`'s **Releases** table, so an unpublished cut stays *visible* rather
+than quietly forgotten. That visibility is the guard against this split decaying into the same
+"we'll do release engineering in P7" deferral that produced the M0 failure.
+
+**Say which one you mean.** A cut is a cut. Only a clean-clone `go install` licenses the word
+*published*. Never report one as the other (R-LEDGER-006).

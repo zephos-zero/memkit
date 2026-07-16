@@ -11,7 +11,7 @@ BIN := bin
 
 REPO_PATH := github.com/zephos-zero/memkit
 
-.PHONY: all build test lint lint-core lint-no-utils fmt tidy gates release-check release docs-serve clean
+.PHONY: all build test lint lint-core lint-no-utils fmt tidy gates release-check release release-verify publish docs-serve clean
 
 all: build
 
@@ -71,10 +71,19 @@ gates:
 release-check: gates
 	goreleaser check
 
-## release: cut a lockstep release — make release VERSION=v0.2.0 [DRY=--dry-run]
+## release: CUT a lockstep release, locally — make release VERSION=v0.2.0 [DRY=--dry-run]
 release:
 	@test -n "$(VERSION)" || { echo "usage: make release VERSION=vX.Y.Z [DRY=--dry-run]"; exit 1; }
 	./scripts/release.sh $(VERSION) $(DRY)
+
+## release-verify: prove a cut is valid — local, no network, no remote needed
+release-verify:
+	./scripts/verify-release.sh $(VERSION)
+
+## publish: push a cut to the remote — IRREVERSIBLE — make publish VERSION=v0.2.0 [DRY=--dry-run]
+publish:
+	@test -n "$(VERSION)" || { echo "usage: make publish VERSION=vX.Y.Z [DRY=--dry-run]"; exit 1; }
+	./scripts/publish.sh $(VERSION) $(DRY)
 
 ## docs-serve: run the Hugo docs site locally
 docs-serve:
