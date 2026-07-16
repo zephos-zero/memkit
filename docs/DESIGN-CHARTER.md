@@ -20,6 +20,15 @@ in [`CLAUDE.md`](../CLAUDE.md); where they differ, this file wins.
 | **R-CORE** | Core imports **no** LLM, source SDK, web, MCP, or CLI framework (DR-016). One mutation path: only `service` writes canonical (DR-003/DR-016). | A Cobra import under `memkit/`; an LLM call in the linter. |
 | **R-FACES** | CLI `-o json`, MCP tool output, and web API payloads are **one shape, N faces** — asserted by a parity test, not by convention (DR-017). | Three hand-maintained serializers that drift. |
 | **R-DECOUPLE** | The CLI/MCP/web binaries are **unaware** of pack contents and store contents, and have **no skill surface at all** — skills are agent-harness guides, not a binary concern. They resolve *locations* and dispatch pack/store queries; they never embed a value from a pack or a note. | A hard-coded type name, relation, or status literal in `cli/`; **any `skill` subcommand, dispatcher, or skill-runner in a binary.** |
+| **R-TAGPATH** | A module's path is its **repo path + directory**, and its tag is **`<dir>/vX.Y.Z`**. A module path may not name a directory that does not exist. | `module …/memkit-cli` living in `cli/`, tagged `memkit-cli/v0.1.0` — unfetchable, and with **no local symptom**: it builds, tests, and lints green. |
+| **R-NOREPLACE** | No **committed** `replace` in any releasable module. `go.work` (gitignored) is the only local-dev wiring. | A `replace … => ../core` in `memkit/go.mod`: `go install pkg@version` refuses it outright, making every binary un-installable. |
+| **R-LOCKSTEP** | memkit's modules share **one version**, tagged on **one commit**. | Four modules drifting apart; a binary requiring a core version that no tag provides; needing paid GoReleaser Pro to match prefixed tags. |
+| **R-CADENCE** | A package earns its **own module** only for an independent **version cadence** — never because it has dependencies. | Splitting a library "so consumers don't inherit deps": module graph pruning already prevents that, and splitting fragments pkg.go.dev into N disconnected pages. |
+| **R-CURATE** | A utility enters go-boost only if it is non-domain, **named for a concept**, genuinely reusable, and tested. R-BOOST says *where* a utility goes; **R-CURATE says whether it may exist.** | `utils`, `helpers`, `common`, `misc` — rejected on sight. A deposit rule with no admission rule is how a utility library becomes an unnavigable grab-bag. |
+
+Release-engineering rules (R-TAGPATH, R-NOREPLACE, R-LOCKSTEP, R-CADENCE) are elaborated, with
+their evidence, in [`docs/RELEASE-ENGINEERING.md`](RELEASE-ENGINEERING.md). Each is a **CI gate**,
+because each already got past a two-round human review.
 
 **Standing directive:** when the reviewer says "don't do that again," it becomes a numbered
 `R-` rule in [`docs/RULES-LEDGER.md`](RULES-LEDGER.md), and every later milestone's Design

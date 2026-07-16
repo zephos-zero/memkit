@@ -12,8 +12,8 @@ one is **Closed**. See [`CLAUDE.md`](CLAUDE.md) for the per-milestone loop and t
 | ⬜ Not started | No work begun |
 | 🔵 In progress | Implementing this milestone's tasks only |
 | 🟡 In review | Milestone Report posted — **⛔ human review gate: awaiting reviewer** |
-| 🟠 Verifying | Review approved; writing + executing the manual verification guide |
-| ✅ Closed | Verified, CRs/rules recorded, changie fragments written, module(s) tagged |
+| 🟠 Verifying | Review approved; writing + executing the manual verification guide, then merging + releasing |
+| ✅ Closed | Verified, CRs/rules recorded, **merged to `main`**, **released and tagged**, and the release **proven from a clean clone** |
 
 ## Summary
 
@@ -42,6 +42,11 @@ verification guide (7) is written.
 Order-of-operations reminder: **the manual verification guide is written *after* the review is
 over, never before** — it must document the reviewed-and-corrected state.
 
+**A milestone is not Closed until it is merged and released** (steps 8–10, CR-018). M0 was once
+marked ✅ Closed with all fourteen commits stranded on an unmerged worktree and four tags nothing
+could fetch. "Green tests, then tag" is not a close; a tag that exists only locally is
+indistinguishable from a published one. See [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md) §7.
+
 ### M0 — Foundations
 **MVP:** the skeleton is production-shaped and the decoupling rules are enforced from commit 1.
 - [x] 1. Kickoff restatement posted and approved (goal, deliverables, modules/file tree, go-boost deposits, deviations)
@@ -53,7 +58,10 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. Accepted changes recorded as CRs in `docs/CHANGELOG-DECISIONS.md`; lessons added to `docs/RULES-LEDGER.md`
 - [ ] **7. Manual verification guide written** — `docs/verification/M0-verification.md`, full product at M0 *(only after step 6)*
 - [ ] 7a. Verification guide executed by the agent — every step passes
-- [ ] 8. `changie new` fragments per module; green lint + tests; module(s) tagged → **Closed**
+- [ ] 8. Green lint + tests + `golangci-lint`
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
+- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
 
 ### M1 — The pack
 **MVP:** the model is real, and the 36% dead-edge class is impossible by construction.
@@ -66,7 +74,10 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M1-verification.md`, full product at M1 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
+- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
 
 ### M2 — Canonical store + linter v1
 **MVP:** a validated canonical store you point at, never one baked into the tool.
@@ -79,7 +90,10 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M2-verification.md`, full product at M2 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
+- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
 
 ### M3 — Typed graph + linter v2
 **MVP:** an enforced typed graph that cannot desync.
@@ -92,7 +106,10 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M3-verification.md`, full product at M3 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
+- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
 
 ### M4 — Rebar as an API
 **MVP:** Rebar as an API, plus a worked how-to guide that teaches an agent to use that API.
@@ -105,7 +122,10 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M4-verification.md`, full product at M4 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
+- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
 
 ### M5 — Graph repository
 **MVP:** the graph is queryable, cheaply.
@@ -118,7 +138,10 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M5-verification.md`, full product at M5 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
+- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
 
 ### M6 — Search / candidates / heal
 **MVP:** the graph connects itself, with your approval — and can't silently regress.
@@ -131,7 +154,10 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M6-verification.md`, full product at M6 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
+- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
 
 ### M7 — Units of work
 **MVP:** "give me the full record" works.
@@ -144,7 +170,10 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M7-verification.md`, full product at M7 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
+- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
 
 ### M8 — rebar-mcp
 **MVP:** an AI can use the KB — cheaply and consistently.
@@ -157,16 +186,19 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M8-verification.md`, full product at M8 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. Release — `scripts/release.sh vX.Y.Z` (changelog batched, requires pinned, **annotated** tags on the release commit); push
+- [ ] 11. **Release proven from a clean clone** — `go install …@vX.Y.Z` with no `go.work`, reports the tagged version → **Closed**
 
 ### M9 — The human faces (9a → 9b → 9c)
 **MVP:** open it in Obsidian and it's pleasant; review and fix it visually; remodel without fear.
 > Largest milestone. Work as three reviewable sub-increments; **each 9x gets its own human
 > review gate and its own verification guide** before the next begins.
-- [ ] **9a** — View engine + Obsidian projection: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9a-verification.md` *(after review)* → execute → tag
-- [ ] **9b** — `rebar-web` instance editor: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9b-verification.md` *(after review)* → execute → tag
-- [ ] **9c** — Migrations + visual schema editor: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9c-verification.md` *(after review)* → execute → tag
-- [ ] M9 closed once 9a, 9b, 9c are each verified and tagged
+- [ ] **9a** — View engine + Obsidian projection: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9a-verification.md` *(after review)* → execute → merge → release → verify
+- [ ] **9b** — `rebar-web` instance editor: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9b-verification.md` *(after review)* → execute → merge → release → verify
+- [ ] **9c** — Migrations + visual schema editor: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9c-verification.md` *(after review)* → execute → merge → release → verify
+- [ ] M9 closed once 9a, 9b, 9c are each verified, merged, released, and proven from a clean clone
 
 ### P — Productionizing (à-la-carte; each item independently shippable)
 Menu, not one MVP — pick items when the pain is real; all exist before 1.0. Each shipped item
