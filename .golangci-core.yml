@@ -1,0 +1,45 @@
+version: "2"
+
+# R-CORE gate. Run ONLY against the core module (github.com/zephos-zero/memkit/core):
+#   cd core && golangci-lint run -c ../.golangci-core.yml ./...
+# It proves — as CI, not as vibes — that the core library imports no CLI, web,
+# MCP, or LLM framework. The binary modules (cli/mcp/web) are linted with the
+# base .golangci.yml, which allows cobra/viper; this stricter config is never
+# applied to them.
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        core-stays-framework-free:
+          list-mode: lax # allow everything except the denied frameworks
+          deny:
+            # CLI frameworks
+            - pkg: github.com/spf13/cobra
+              desc: R-CORE — core must not import a CLI framework
+            - pkg: github.com/spf13/viper
+              desc: R-CORE — core must not import a CLI config framework
+            - pkg: github.com/spf13/pflag
+              desc: R-CORE — core must not import a CLI flag framework
+            # Web frameworks
+            - pkg: github.com/gin-gonic/gin
+              desc: R-CORE — core must not import a web framework
+            - pkg: github.com/labstack/echo
+              desc: R-CORE — core must not import a web framework
+            - pkg: github.com/go-chi/chi
+              desc: R-CORE — core must not import a web framework
+            - pkg: github.com/gofiber/fiber
+              desc: R-CORE — core must not import a web framework
+            # MCP + LLM SDKs (more added as concrete deps appear)
+            - pkg: github.com/mark3labs/mcp-go
+              desc: R-CORE — MCP belongs to the mcp module, not core
+            - pkg: github.com/sashabaranov/go-openai
+              desc: R-CORE — LLM calls belong to the harness, never core
+            - pkg: github.com/anthropics/anthropic-sdk-go
+              desc: R-CORE — LLM calls belong to the harness, never core

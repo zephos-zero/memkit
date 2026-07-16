@@ -12,14 +12,14 @@ one is **Closed**. See [`CLAUDE.md`](CLAUDE.md) for the per-milestone loop and t
 | ⬜ Not started | No work begun |
 | 🔵 In progress | Implementing this milestone's tasks only |
 | 🟡 In review | Milestone Report posted — **⛔ human review gate: awaiting reviewer** |
-| 🟠 Verifying | Review approved; writing + executing the manual verification guide |
-| ✅ Closed | Verified, CRs/rules recorded, changie fragments written, module(s) tagged |
+| 🟠 Verifying | Review approved; writing + executing the manual verification guide, then merging + cutting |
+| ✅ Closed | Verified, CRs/rules recorded, **merged to `main`**, **cut** (annotated tags on the release commit), and the cut **proven by `make release-verify`**. Publication is *not* required — see the Releases table. |
 
 ## Summary
 
 | # | Milestone | Goal (one line) | Status |
 |---|---|---|---|
-| M0 | Foundations | Multi-module workspace, three empty binaries, config/store/pack **location** resolution, go-boost, changie + goreleaser + CI + Design Charter | ⬜ Not started |
+| M0 | Foundations | Multi-module workspace, three empty binaries, config/store/pack **location** resolution, go-boost, changie + goreleaser + CI + Design Charter | 🟡 In review |
 | M1 | The pack | Schema-first model; **single-declaration edges** (edge desync impossible by construction); pack lint/show; template engine | ⬜ Not started |
 | M2 | Canonical store + linter v1 | Validated typed note store as a pure **location**; new/get/list/update/rm; linter enforces pack invariants | ⬜ Not started |
 | M3 | Typed graph + linter v2 | link/unlink/resolve with inverse **derived** from the single edge rule; desync count a hard 0 | ⬜ Not started |
@@ -42,18 +42,31 @@ verification guide (7) is written.
 Order-of-operations reminder: **the manual verification guide is written *after* the review is
 over, never before** — it must document the reviewed-and-corrected state.
 
+**A milestone is not Closed until it is merged and cut** (steps 9–11, CR-018/CR-020). M0 was once
+marked ✅ Closed with all fourteen commits stranded on an unmerged worktree and four structurally
+broken tags. "Green tests, then tag" is not a close.
+
+**Publishing is deliberately *not* a close criterion** (CR-020, R-LEDGER-008): it needs a remote
+and published dependencies — neither is the milestone's to grant, and requiring it would deadlock
+the build. Cutting is local and reversible; publishing is remote and permanent. Track the two
+separately in the Releases table below. See [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md) §4/§7.
+
 ### M0 — Foundations
 **MVP:** the skeleton is production-shaped and the decoupling rules are enforced from commit 1.
-- [ ] 1. Kickoff restatement posted and approved (goal, deliverables, modules/file tree, go-boost deposits, deviations)
-- [ ] 2. Implementation complete — **this milestone only** (later-milestone work is `TODO(M<n>)` + a `NOTES.md` line)
-- [ ] 3. Milestone Report posted
-- [ ] 4. Playbook "Manual test — expect this" run, real output shown (incl. the depguard "break it on purpose")
-- [ ] 5. Design-Review Gate self-assessed (R-BOOST, R-CORE, R-DECOUPLE, R-SCHEMA — each pass/N/A/justified)
+- [x] 1. Kickoff restatement posted and approved (goal, deliverables, modules/file tree, go-boost deposits, deviations)
+- [x] 2. Implementation complete — **this milestone only** (later-milestone work is `TODO(M<n>)` + a `NOTES.md` line)
+- [x] 3. Milestone Report posted
+- [x] 4. Playbook "Manual test — expect this" run, real output shown (incl. the depguard "break it on purpose")
+- [x] 5. Design-Review Gate self-assessed (R-BOOST, R-CORE, R-DECOUPLE, R-SCHEMA — each pass/N/A/justified)
 - [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved** (Review checklist walked; changes applied & re-approved if requested)
 - [ ] 6a. Accepted changes recorded as CRs in `docs/CHANGELOG-DECISIONS.md`; lessons added to `docs/RULES-LEDGER.md`
 - [ ] **7. Manual verification guide written** — `docs/verification/M0-verification.md`, full product at M0 *(only after step 6)*
 - [ ] 7a. Verification guide executed by the agent — every step passes
-- [ ] 8. `changie new` fragments per module; green lint + tests; module(s) tagged → **Closed**
+- [ ] 8. Green lint + tests + `golangci-lint`
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M1 — The pack
 **MVP:** the model is real, and the 36% dead-edge class is impossible by construction.
@@ -66,7 +79,11 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M1-verification.md`, full product at M1 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M2 — Canonical store + linter v1
 **MVP:** a validated canonical store you point at, never one baked into the tool.
@@ -79,7 +96,11 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M2-verification.md`, full product at M2 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M3 — Typed graph + linter v2
 **MVP:** an enforced typed graph that cannot desync.
@@ -92,7 +113,11 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M3-verification.md`, full product at M3 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M4 — Rebar as an API
 **MVP:** Rebar as an API, plus a worked how-to guide that teaches an agent to use that API.
@@ -105,7 +130,11 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M4-verification.md`, full product at M4 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M5 — Graph repository
 **MVP:** the graph is queryable, cheaply.
@@ -118,7 +147,11 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M5-verification.md`, full product at M5 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M6 — Search / candidates / heal
 **MVP:** the graph connects itself, with your approval — and can't silently regress.
@@ -131,7 +164,11 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M6-verification.md`, full product at M6 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M7 — Units of work
 **MVP:** "give me the full record" works.
@@ -144,7 +181,11 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M7-verification.md`, full product at M7 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M8 — rebar-mcp
 **MVP:** an AI can use the KB — cheaply and consistently.
@@ -157,16 +198,20 @@ over, never before** — it must document the reviewed-and-corrected state.
 - [ ] 6a. CRs + Rules-Ledger entries recorded
 - [ ] **7. Manual verification guide written** — `docs/verification/M8-verification.md`, full product at M8 *(only after step 6)*
 - [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. changie + green gates + tag → **Closed**
+- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
 
 ### M9 — The human faces (9a → 9b → 9c)
 **MVP:** open it in Obsidian and it's pleasant; review and fix it visually; remodel without fear.
 > Largest milestone. Work as three reviewable sub-increments; **each 9x gets its own human
 > review gate and its own verification guide** before the next begins.
-- [ ] **9a** — View engine + Obsidian projection: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9a-verification.md` *(after review)* → execute → tag
-- [ ] **9b** — `rebar-web` instance editor: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9b-verification.md` *(after review)* → execute → tag
-- [ ] **9c** — Migrations + visual schema editor: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9c-verification.md` *(after review)* → execute → tag
-- [ ] M9 closed once 9a, 9b, 9c are each verified and tagged
+- [ ] **9a** — View engine + Obsidian projection: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9a-verification.md` *(after review)* → execute → merge → release → verify
+- [ ] **9b** — `rebar-web` instance editor: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9b-verification.md` *(after review)* → execute → merge → release → verify
+- [ ] **9c** — Migrations + visual schema editor: restate → implement → report → manual test → ⛔ review → CRs/rules → `docs/verification/M9c-verification.md` *(after review)* → execute → merge → release → verify
+- [ ] M9 closed once 9a, 9b, 9c are each verified, merged, released, and proven from a clean clone
 
 ### P — Productionizing (à-la-carte; each item independently shippable)
 Menu, not one MVP — pick items when the pain is real; all exist before 1.0. Each shipped item
@@ -181,6 +226,16 @@ still passes a **human review gate** and gets a verification note appended to
 - [ ] P7 — Release engineering (per-module goreleaser + changie; published versioned JSON schemas; compatibility matrix)
 
 ---
+
+## Releases
+
+One row per cut version. **Cut** is local and closes a milestone; **Published** is a separate,
+irreversible act. A cut that stays unpublished is fine — but it stays *visible* here, so the
+split never quietly becomes "we'll do release engineering later" (R-LEDGER-008).
+
+| Version | Milestone | Cut | Published | Notes |
+|---|---|---|---|---|
+| _(none yet)_ | | | | |
 
 ## Review log (append one row per completed review)
 

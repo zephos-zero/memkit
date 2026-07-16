@@ -30,7 +30,7 @@
 3. **Self-report.** End with the **Milestone Report** (template below).
 4. **Your review.** Run the manual test script. Walk the review checklist *and the Design-Review Gate*. Ask questions. Request changes.
 5. **Rule recording.** Every accepted change is appended to `docs/CHANGELOG-DECISIONS.md` as a numbered **CR**. Every *design lesson* ("don't do X again", "always do Y") is appended to **`docs/RULES-LEDGER.md`** as a numbered rule the agent must read at the start of every subsequent milestone. This is how your review comments become enforced constraints instead of getting steamrolled.
-6. **Close.** `changie new` records the change for the affected module(s); green `rebar lint` + green tests + green `golangci-lint` are the exit gate; tag the affected module(s) (`rebar/vX`, `rebar-cli/vX`, …). Move on.
+6. **Close.** `changie new` records the change; green lint + tests + `golangci-lint`; then **merge the worktree into `main`**, **cut the release** (`scripts/release.sh vX.Y.Z`), and **prove it resolves from a clean clone**. Only then is the milestone Closed (CR-018). *"Tag the affected module(s)" was the original wording, and it is exactly what let M0 close with nothing merged and four unfetchable tags.*
 
 **Milestone Report template:**
 
@@ -116,8 +116,21 @@ Treat it as a **standing design partner**, not a hypothetical. Its needs sharpen
 
 ## 3. Module & Release Topology (multi-module from day one)
 
-Rebar is a **Go multi-module workspace**, so each face releases independently — a new
-`rebar-mcp` can ship without re-releasing the CLI or the core.
+> **⚠️ SUPERSEDED — see [`docs/RELEASE-ENGINEERING.md`](../RELEASE-ENGINEERING.md), CR-014/CR-015/CR-016.**
+> This section is kept for its intent; three of its specifics were **wrong** and shipped as bugs:
+> 1. **The module paths are unfetchable.** `github.com/zephos-zero/rebar-cli` living in `cli/`
+>    cannot be resolved: for a repo at `…/memkit`, a module in `cli/` must be `…/memkit/cli`,
+>    tagged `cli/vX.Y.Z`. The tag prefix is the **directory** (R-TAGPATH). Actual layout:
+>    `core/`, `memkit/` (CLI), `memkit-mcp/`, `memkit-web/`, **no root go.mod**.
+> 2. **"Each face releases independently" no longer holds.** memkit releases in **lockstep**
+>    (R-LOCKSTEP): one version, one commit, one GitHub release. That dissolves the multi-module
+>    chicken-and-egg and avoids `monorepo.tag_prefix`, a **paid** GoReleaser Pro feature.
+> 3. **`replace` for local dev is forbidden** (R-NOREPLACE): a committed `replace` makes
+>    `go install pkg@version` fail. `go.work` (gitignored) is the only dev wiring.
+>
+> Changelogs are **one root `CHANGELOG.md`** scoped by component, not one per module.
+
+Rebar is a **Go multi-module workspace**.
 
 ```
 rebar/                         # repo root
@@ -137,10 +150,10 @@ rebar/                         # repo root
 ```
 
 - **go-boost** (`github.com/zephos-zero/go-boost`) is an **external** module (already exists, owns `errs`). Every reusable utility this project produces is contributed there and imported back (R-BOOST). The core module depends on go-boost; go-boost depends on nothing of ours.
-- **replace directives** point each binary module at `../rebar` for local dev; **released** builds pin a real `rebar` version tag. This is what lets the binaries version independently.
-- **Versioning:** module-path-prefixed tags (`rebar/v1.2.0`, `rebar-mcp/v0.4.1`). Bumping `rebar-mcp` never forces a `rebar-cli` release.
-- **changie** manages changelogs **per module** (multi-project config): each milestone writes `changie new` fragments scoped to the module(s) it touched; `changie batch`/`merge` produce per-module `CHANGELOG.md`.
-- **goreleaser** builds and publishes each binary module (monorepo mode / per-module config), attaching the published JSON schemas as release artifacts.
+- ~~**replace directives** point each binary module at `../rebar` for local dev~~ → **superseded (R-NOREPLACE).** A committed `replace` makes `go install pkg@version` fail outright. `go.work` (gitignored) is the only dev wiring; `scripts/release.sh` writes the require pins.
+- ~~**Versioning:** module-path-prefixed tags … Bumping `rebar-mcp` never forces a `rebar-cli` release.~~ → **superseded (R-TAGPATH, R-LOCKSTEP).** Tags are **directory**-prefixed (`core/vX.Y.Z`, `memkit/vX.Y.Z`, …) plus a flat `vX.Y.Z` release marker, and every module shares one version cut from one commit.
+- ~~**changie** manages changelogs **per module**~~ → **superseded (CR-016).** One root `CHANGELOG.md`, entries scoped by component — under lockstep, per-module changelogs would be four files reporting the same version.
+- **goreleaser** builds and publishes the release: the **flat tag drives one run** producing one GitHub release with every binary plus a checksummed source archive. (Monorepo mode is Pro-only; lockstep is what keeps this on OSS goreleaser.)
 - **Hugo** renders `docs/` into the static website; the Markdown *is* the doc source (no separate CMS). Reference docs are written **alongside** each milestone, not after.
 
 M0 stands all of this up as empty-but-wired scaffolding so no milestone ever has to
@@ -663,9 +676,11 @@ gaps. Pick items when the pain is real — but everything here must exist before
 - **Caching distinction (token_optimization.md):** a server-side read cache buys latency, not tokens; the token win is the **`content_sha256` protocol-boundary dedup** (shipped in M8). Add the LRU for responsiveness; keep the sha-dedup for token cost.
 - **Incremental indexing + watch mode.**
 
-### P7 — Release engineering (multi-module, independent)
-- **goreleaser** publishes each binary module on its own tag (`rebar-cli/vX`, `rebar-mcp/vX`, `rebar-web/vX`, and library `rebar/vX`); a new `rebar-mcp` ships without touching the others.
-- **changie** produces per-module changelogs from milestone fragments; release notes assembled per module.
+### P7 — Release engineering (multi-module, lockstep)
+> **Mostly done, and no longer deferrable** — release engineering moved into the per-milestone
+> close (CR-018). See [`docs/RELEASE-ENGINEERING.md`](../RELEASE-ENGINEERING.md).
+- ~~goreleaser publishes each binary module on its own tag; a new `rebar-mcp` ships without touching the others.~~ → **superseded (R-LOCKSTEP):** one flat tag → one goreleaser run → one release carrying every binary.
+- ~~changie produces per-module changelogs~~ → **superseded (CR-016):** one root changelog scoped by component.
 - **Published, versioned JSON schemas** (`pack show`, `get`/`list`, `candidates`, changeset, apply-report) attached as release artifacts — skills depend on these (DR-017).
 - **Version compatibility matrix** (which `rebar-mcp` works with which `rebar` library / pack `schema_version`).
 

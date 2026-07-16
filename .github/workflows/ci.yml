@@ -1,0 +1,154 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GO_VERSION: "1.25.x"
+
+jobs:
+  build-test-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout memkit
+        uses: actions/checkout@v4
+
+      # go-boost is co-developed as a sibling until the modules pin a published
+      # tag. go.work is the ONLY mechanism for this (R-NOREPLACE): a committed
+      # replace would make every binary here un-`go install`-able.
+      - name: Checkout go-boost (sibling)
+        uses: actions/checkout@v4
+        with:
+          repository: zephos-zero/go-boost
+          path: go-boost
+          ref: main
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      # go.work is the ONLY dev wiring (R-NOREPLACE). The versioned replace is
+      # needed only while go-boost v0.2.0 is cut but unpublished: the workspace
+      # supplies the source, but the module graph still has to resolve the
+      # required version. Drop the replace once go-boost v0.2.0 is pushed.
+      - name: Create workspace
+        run: |
+          go work init ./core ./memkit ./memkit-mcp ./memkit-web ./go-boost
+          go work edit -replace github.com/zephos-zero/go-boost@v0.2.0=./go-boost
+
+      - name: Build all modules
+        run: |
+          set -e
+          for m in core memkit memkit-mcp memkit-web; do (cd "$m" && go build ./...); done
+
+      - name: Test (race) all modules
+        run: |
+          set -e
+          for m in core memkit memkit-mcp memkit-web; do (cd "$m" && go test -race ./...); done
+
+      - name: Install golangci-lint
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh \
+            | sh -s -- -b "$(go env GOPATH)/bin" v2.8.0
+
+      - name: Lint (base + R-CORE depguard + R-BOOST no-utils)
+        run: |
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          make lint
+
+  # R-TAGPATH. A Go module's tag prefix is its DIRECTORY. A module whose path is
+  # not repo-path + directory is unfetchable — and has NO local symptom: it
+  # builds, tests, and lints green. M0 shipped four such tags past two rounds of
+  # human review. Only a gate catches this.
+  module-paths:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Module path must equal repo path + directory
+        run: |
+          set -euo pipefail
+          repo="github.com/${GITHUB_REPOSITORY}"
+          fail=0
+          while IFS= read -r gomod; do
+            dir=$(dirname "${gomod#./}")
+            [ "$dir" = "." ] && want="$repo" || want="$repo/$dir"
+            got=$(sed -n 's/^module //p' "$gomod" | tr -d '[:space:]')
+            if [ "$want" != "$got" ]; then
+              echo "::error file=$gomod::module path '$got' does not match its directory; expected '$want' (its tag must be '${dir}/vX.Y.Z')"
+              fail=1
+            else
+              echo "ok  $gomod -> $got"
+            fi
+          done < <(find . -name go.mod -not -path './.git/*' -not -path './go-boost/*')
+          exit $fail
+
+  # R-NOREPLACE. `go install pkg@version` refuses a module whose go.mod carries
+  # directives that would make it resolve differently than as the main module.
+  # One committed replace makes every binary here un-installable.
+  no-replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No committed replace directives
+        run: |
+          set -euo pipefail
+          if grep -rnE '^[[:space:]]*replace[[:space:]]' --include=go.mod . ; then
+            echo "::error::a releasable go.mod contains a replace directive; use go.work for local dev"
+            exit 1
+          fi
+          echo "ok — no replace directives"
+
+  changelog:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Install changie
+        run: go install github.com/miniscruff/changie@latest
+      - name: Config is valid, and user-facing changes carry a fragment
+        run: |
+          set -euo pipefail
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          changie new --interactive=false -c memkit -k feat -b "ci config validation" --dry-run > /dev/null
+          if ! git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep -qE '\.go$'; then
+            echo "no Go changes — fragment not required"; exit 0
+          fi
+          if [ -z "$(ls -A .changie/unreleased 2>/dev/null | grep -v '^\.gitkeep$' || true)" ]; then
+            echo "::error::this PR changes Go source but adds no changie fragment. Run: changie new"
+            exit 1
+          fi
+          changie batch v0.0.0-ci --dry-run > /dev/null
+          echo "ok — fragment present and batches cleanly"
+
+  # R-LOCKSTEP. Every module tag at a release commit must carry the same version
+  # as the flat tag. Only meaningful once tags exist.
+  lockstep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Module tags at a release commit agree on one version
+        run: |
+          set -euo pipefail
+          flat=$(git tag -l 'v*' --points-at HEAD | head -1)
+          if [ -z "$flat" ]; then echo "no flat release tag at HEAD — nothing to check"; exit 0; fi
+          fail=0
+          for m in core memkit memkit-mcp memkit-web; do
+            if ! git tag -l "${m}/${flat}" --points-at HEAD | grep -q .; then
+              echo "::error::${m}/${flat} is missing or does not point at the release commit"
+              fail=1
+            fi
+          done
+          exit $fail

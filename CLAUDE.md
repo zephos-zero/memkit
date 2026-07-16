@@ -6,9 +6,9 @@ knowledge-graph product, following the playbook at
 That playbook is the north star. This file is the operating manual; **`milestone.md` is the
 live status board.** When in doubt, the playbook wins over this summary.
 
-> The product name is still an M0 decision (shortlist: Ligature / Cognate / Rivet — see the
-> playbook's Naming section). The playbook uses `rebar` as a placeholder; do not treat it as
-> final. The directory `memkit` is the build workspace, not the product name.
+> The product is **memkit** (CR-009). The playbook still uses `rebar` throughout as its
+> placeholder — read every `rebar*` identifier there as its `memkit*` equivalent, and prefer
+> this file and [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md) where they differ.
 
 ## How to work here
 
@@ -41,8 +41,16 @@ implementation.
    this," showing real output.
 4. **⛔ Human review gate** — stop and hand off (see below).
 5. **After approval:** apply requested changes, record CRs + Rules-Ledger entries, **then
-   write the manual verification guide** (see below), execute it, and close (`changie new`,
-   green lint + tests, module tag).
+   write the manual verification guide** (see below) and execute it.
+6. **Close = merge + cut + prove.** Merge the worktree into `main` (`--no-ff`), delete the
+   worktree branch, **cut** the release (`make release VERSION=vX.Y.Z` — batches the changelog,
+   pins requires, annotated tags all on one commit), then **prove the cut**
+   (`make release-verify VERSION=vX.Y.Z`). All of this is **local**. Only then is the milestone
+   Closed.
+   **Publishing is a separate act** (`make publish VERSION=vX.Y.Z`) — done whenever you're ready,
+   and *never* a close criterion: it needs a remote and published dependencies, neither of which
+   the milestone controls. Cut early, publish late; a local tag is free to fix, a published one
+   is permanent. See [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md) §4/§7.
 
 ## The two gates — mandatory, in this order
 
@@ -86,6 +94,11 @@ copy.)
 | **R-CORE** | Core imports **no** LLM/SDK/web/MCP/CLI framework. Only `service` writes canonical. |
 | **R-FACES** | CLI `-o json`, MCP output, and web payloads are **one shape, N faces**, asserted by a parity test. |
 | **R-DECOUPLE** | Binaries are **unaware** of pack contents and store contents and have **no skill surface at all**. |
+| **R-TAGPATH** | A module's path is its **repo path + directory**; its tag is **`<dir>/vX.Y.Z`**. No module may name a directory that doesn't exist. |
+| **R-NOREPLACE** | No **committed** `replace` in a releasable module — it breaks `go install`. `go.work` (gitignored) is the only dev wiring. |
+| **R-LOCKSTEP** | memkit's modules share **one version**, tagged on **one commit**. |
+| **R-CADENCE** | A package earns its own **module** only for an independent **version cadence** — never for dependencies (pruning already isolates those). |
+| **R-CURATE** | A utility enters go-boost only if non-domain, **concept-named**, reusable, tested. R-BOOST says *where*; R-CURATE says *whether*. |
 
 ## The decoupling contract (the spine — every milestone upholds it)
 
@@ -106,18 +119,31 @@ the agent holds no repo in its context. They meet only at the MCP boundary.
 
 ## Module topology (multi-module from day one)
 
-A Go multi-module workspace so each face releases independently:
+A Go multi-module workspace. **No root `go.mod`**; a module's path is its repo path + its
+directory, and its tag is `<dir>/vX.Y.Z` (R-TAGPATH — CR-014, superseding CR-009):
 
-- `rebar/` — **core library** (model, pack, repository, service, linter, units, views). No
-  CLI/MCP/web/LLM imports (enforced by a `depguard` lint rule = R-CORE as CI, not vibes).
-- `cli/`, `mcp/`, `web/` — the three binaries, each its own module, `replace`-ing `../rebar`
-  for local dev and pinning a real `rebar` tag for releases.
-- **go-boost** is an *external* module; every reusable utility we write is contributed there
-  and imported back.
+| Dir | Module | Tag | What |
+|---|---|---|---|
+| `core/` | `github.com/zephos-zero/memkit/core` | `core/vX.Y.Z` | **core library** (model, pack, repository, service, linter, units, views). No CLI/MCP/web/LLM imports — `depguard` enforces R-CORE as CI, not vibes. |
+| `memkit/` | `github.com/zephos-zero/memkit/memkit` | `memkit/vX.Y.Z` | the `memkit` **CLI** |
+| `memkit-mcp/` | `github.com/zephos-zero/memkit/memkit-mcp` | `memkit-mcp/vX.Y.Z` | the `memkit-mcp` binary |
+| `memkit-web/` | `github.com/zephos-zero/memkit/memkit-web` | `memkit-web/vX.Y.Z` | the `memkit-web` binary |
+
+- Binary directories are named for their binaries, so `go install …/memkit/memkit@latest`
+  produces `memkit`.
+- **Releases are lockstep** (R-LOCKSTEP): every module carries the same version, tagged on the
+  same commit, plus a flat `vX.Y.Z` release marker that drives one goreleaser run. Cut with
+  `scripts/release.sh vX.Y.Z`.
+- **Never commit a `replace`** (R-NOREPLACE) — it makes `go install pkg@version` fail. `go.work`
+  (gitignored) is the only local-dev wiring.
+- **go-boost** is an *external, single-module* library; every reusable utility we write is
+  contributed there and imported back (R-BOOST), subject to the admission bar (R-CURATE).
+- One root **`CHANGELOG.md`**, scoped by component (CR-016); **changie** owns it; **goreleaser**
+  builds the release.
 - `packs/engineering/` (reference pack), `skills/` (harness guides), `testdata/minivault/`
   (test fixture), `docs/` (Hugo site + design docs).
-- Tags are module-path-prefixed (`rebar/v1.2.0`, `rebar-mcp/v0.4.1`); **changie** manages
-  per-module changelogs; **goreleaser** builds each binary module.
+
+The full rationale, evidence, and CI gates: [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md).
 
 ## Standing artifacts (created/maintained as the build proceeds)
 
@@ -136,5 +162,60 @@ A Go multi-module workspace so each face releases independently:
 - Clear over clever; explicitness over magic; duplication over premature abstraction.
 - No interface with a single implementation. Handle each error exactly once. Every goroutine
   has a stop condition and a waiter. Run `-race` in CI.
-- Commit or push only when asked. Exit gate per milestone: green `rebar lint` + green tests +
-  green `golangci-lint`, then tag the affected module(s).
+- Commit or push only when asked. **Exit gate per milestone:** green `make lint` + `make test` +
+  `make gates` → **merge the worktree into `main`** → **cut** (`make release VERSION=vX.Y.Z`) →
+  **prove the cut** (`make release-verify`) — all local. "Tag the affected module(s)" is *not* a
+  close: M0 was marked Closed with every commit unmerged and four structurally broken tags
+  (R-LEDGER-005/006). **Publishing** (`make publish`) is separate and never gates a close
+  (R-LEDGER-008).
+
+## Commit & changelog discipline
+
+Work lands as a series of **small, atomic commits** — never one giant milestone commit. The
+same granularity governs git commits, changie entries, and go-boost contributions.
+
+- **One unit of work per commit.** A commit is the *smallest full change that stands on its
+  own* — one feature, one implementation, or one fix — and it builds green. A milestone is
+  *many* such commits, each with its own changie fragment.
+- **A changie entry per unit, title-matched.** Every feature/implementation/fix commit gets a
+  `changie new` fragment scoped to the module(s) it touched, and the **fragment body matches
+  the commit title**. One entry = one unit of work.
+- **Descriptions are brief — three parts, never a wall of text:**
+  1. **Summary** — one line; this is the commit title (and the changie body).
+  2. **Why** — one or two sentences of motivation.
+  3. **What** — a short bullet list of the concrete changes.
+- **go-boost obeys the same rules.** Each contributed utility is its own atomic commit +
+  changie entry in the go-boost repo, title-matched, with the same brief three-part body.
+- Pure repo bootstrap (workspace/tooling/changie setup) may land without a product changie
+  entry; everything user-facing gets one.
+
+### Title format — `<gitmoji> <scope>: <summary>`
+
+The gitmoji conveys the *type* (so no `feat:`/`docs:` word); the scope is the component
+(`core`, `cli`, `render`, …); the changie fragment body matches the summary.
+
+| Gitmoji | Code | Use for |
+|---|---|---|
+| ✨ | `:sparkles:` | a feature / new implementation |
+| 🐛 | `:bug:` | a bug fix |
+| ♻️ | `:recycle:` | a refactor (no behavior change) |
+| ⚡ | `:zap:` | an optimization |
+| ⚙️ | `:gear:` | CI, tooling, project config, **and dev-instruction/process files** (CLAUDE.md, Design Charter, Rules Ledger, status board, NOTES) |
+| 📖 | `:book:` | documentation/notes that **describe rather than govern** (NAMING, site content, references) |
+| 🐫 | `:camel:` | bumping dependencies |
+| 🚀 | `:rocket:` | a release / tag |
+| 💥 | `:boom:` | a breaking change |
+
+The ⚙️ vs 📖 test: **if the markdown guides development** (instructions, rules, process,
+tracking) it's ⚙️; **if it merely documents** something it's 📖. Anything not covered
+here → **ask** before committing (extend this table with the answer).
+
+### Semver & tags
+
+- A **feature → minor**; almost everything else → **patch**.
+- **Never auto-bump major.** A major version means a Go module-path change (`…/v2`), which
+  is deliberate and done **by hand**. changie kinds carry `auto:` levels reflecting this
+  (`feat: minor`, all others `patch`); breaking changes (💥) are the human's manual call.
+- Tags are **directory**-prefixed, never product-prefixed: `core/vX`, `memkit/vX`,
+  `memkit-mcp/vX`, `memkit-web/vX`, plus the flat `vX` release marker; go-boost `vX`
+  (R-TAGPATH). All memkit tags at a release share one version (R-LOCKSTEP).

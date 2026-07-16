@@ -1,0 +1,9 @@
+baseURL = "https://memkit.dev/"
+languageCode = "en-us"
+title = "memkit"
+
+[params]
+description = "A typed, load-bearing knowledge store for humans and agents."
+
+[markup.goldmark.renderer]
+unsafe = true

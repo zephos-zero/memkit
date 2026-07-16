@@ -1,0 +1,91 @@
+# goreleaser — SDK pattern: one release, three binaries, one source archive.
+#
+# memkit's modules are released in lockstep, so the FLAT tag (vX.Y.Z) drives a
+# single goreleaser run that builds every binary into one GitHub release. The
+# per-module tags (memkit/vX.Y.Z, core/vX.Y.Z, ...) exist only so the Go
+# toolchain can resolve each module — goreleaser never parses them.
+#
+# This is deliberate, not incidental: matching goreleaser to prefixed tags needs
+# `monorepo.tag_prefix`, which is a PAID GoReleaser Pro feature. Lockstep keeps
+# the release on OSS goreleaser.
+#
+# Each binary is its own Go module; `dir` chdirs into it. The changelog is owned
+# by changie (root CHANGELOG.md), so goreleaser's own is disabled.
+version: 2
+
+project_name: memkit
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - id: memkit
+    dir: memkit
+    main: .
+    binary: memkit
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    # buildinfo.Resolve prefers this over the module metadata; without it a
+    # goreleaser binary would report the "devel" sentinel.
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+  - id: memkit-mcp
+    dir: memkit-mcp
+    main: .
+    binary: memkit-mcp
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+  - id: memkit-web
+    dir: memkit-web
+    main: .
+    binary: memkit-web
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - id: default
+    ids:
+      - memkit
+      - memkit-mcp
+      - memkit-web
+    name_template: "{{ .Binary }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+
+# The full source, as a real checksummed asset. GitHub attaches auto-generated
+# source archives to every release, but those carry no checksums.
+source:
+  enabled: true
+  format: zip
+  name_template: "{{ .ProjectName }}_{{ .Version }}_source"
+  prefix_template: "{{ .ProjectName }}-{{ .Version }}/"
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  disable: true
+
+release:
+  # Named explicitly rather than inferred from the git remote, so `goreleaser
+  # check` works in a fresh clone or a worktree that has no origin configured.
+  github:
+    owner: zephos-zero
+    name: memkit
+  draft: false
+  prerelease: auto
+  name_template: "{{ .Version }}"

@@ -1,0 +1,55 @@
+changesDir: .changie
+unreleasedDir: unreleased
+headerPath: header.tpl.md
+changelogPath: CHANGELOG.md
+versionExt: md
+versionFormat: '## {{.Version}} - {{.Time.Format "2006-01-02"}}'
+
+# ONE changelog at the repo root, not one per module.
+#
+# memkit's modules are released in lockstep (R-LOCKSTEP): every module carries
+# the same version, cut from the same commit. Per-module changelogs would
+# therefore be four files all reporting the same version — noise, and four
+# places for the truth to drift. Instead each entry names the module it touched
+# via `component`. This is the model opentelemetry-go uses for its lockstep
+# module set (one root CHANGELOG.md across 16 modules).
+#
+# `components`, not `projects`: projects emit one changelog file per project,
+# which is the independently-versioned library shape (go-boost's), not ours.
+components:
+  - core
+  - memkit
+  - memkit-mcp
+  - memkit-web
+
+# `kindFormat` is deliberately omitted so the kind renders inline rather than as
+# a grouping header. An entry then reads exactly like the commit that carried it:
+#   ✨ `memkit` feat: add version command and store-arg location resolution
+# The gitmoji is derived from the kind, so the two can never disagree.
+changeFormat: '* {{ if eq .Kind "feat" }}✨{{ else if eq .Kind "fix" }}🐛{{ else if eq .Kind "docs" }}📖{{ else if eq .Kind "refactor" }}♻️{{ else if eq .Kind "perf" }}⚡{{ else if eq .Kind "breaking" }}💥{{ else if eq .Kind "deps" }}🐫{{ else if eq .Kind "chore" }}⚙️{{ end }} `{{.Component}}` {{.Kind}}: {{.Body}}'
+
+# Semver policy: a feature is a minor bump; everything else is a patch. No kind
+# auto-bumps major — a major version means a Go module-path change, which is
+# deliberate and done by hand, never by `changie batch auto`.
+kinds:
+  - label: feat
+    auto: minor
+  - label: fix
+    auto: patch
+  - label: docs
+    auto: patch
+  - label: refactor
+    auto: patch
+  - label: perf
+    auto: patch
+  - label: breaking
+    auto: patch
+  - label: deps
+    auto: patch
+  - label: chore
+    auto: patch
+
+newlines:
+  afterChangelogHeader: 1
+  beforeChangelogVersion: 1
+  endOfVersion: 1
