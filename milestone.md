@@ -19,7 +19,7 @@ one is **Closed**. See [`CLAUDE.md`](CLAUDE.md) for the per-milestone loop and t
 
 | # | Milestone | Goal (one line) | Status |
 |---|---|---|---|
-| M0 | Foundations | Multi-module workspace, three empty binaries, config/store/pack **location** resolution, go-boost, changie + goreleaser + CI + Design Charter | ⬜ Not started |
+| M0 | Foundations | Multi-module workspace, three empty binaries, config/store/pack **location** resolution, go-boost, changie + goreleaser + CI + Design Charter | 🟡 In review |
 | M1 | The pack | Schema-first model; **single-declaration edges** (edge desync impossible by construction); pack lint/show; template engine | ⬜ Not started |
 | M2 | Canonical store + linter v1 | Validated typed note store as a pure **location**; new/get/list/update/rm; linter enforces pack invariants | ⬜ Not started |
 | M3 | Typed graph + linter v2 | link/unlink/resolve with inverse **derived** from the single edge rule; desync count a hard 0 | ⬜ Not started |
@@ -44,11 +44,11 @@ over, never before** — it must document the reviewed-and-corrected state.
 
 ### M0 — Foundations
 **MVP:** the skeleton is production-shaped and the decoupling rules are enforced from commit 1.
-- [ ] 1. Kickoff restatement posted and approved (goal, deliverables, modules/file tree, go-boost deposits, deviations)
-- [ ] 2. Implementation complete — **this milestone only** (later-milestone work is `TODO(M<n>)` + a `NOTES.md` line)
-- [ ] 3. Milestone Report posted
-- [ ] 4. Playbook "Manual test — expect this" run, real output shown (incl. the depguard "break it on purpose")
-- [ ] 5. Design-Review Gate self-assessed (R-BOOST, R-CORE, R-DECOUPLE, R-SCHEMA — each pass/N/A/justified)
+- [x] 1. Kickoff restatement posted and approved (goal, deliverables, modules/file tree, go-boost deposits, deviations)
+- [x] 2. Implementation complete — **this milestone only** (later-milestone work is `TODO(M<n>)` + a `NOTES.md` line)
+- [x] 3. Milestone Report posted
+- [x] 4. Playbook "Manual test — expect this" run, real output shown (incl. the depguard "break it on purpose")
+- [x] 5. Design-Review Gate self-assessed (R-BOOST, R-CORE, R-DECOUPLE, R-SCHEMA — each pass/N/A/justified)
 - [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved** (Review checklist walked; changes applied & re-approved if requested)
 - [ ] 6a. Accepted changes recorded as CRs in `docs/CHANGELOG-DECISIONS.md`; lessons added to `docs/RULES-LEDGER.md`
 - [ ] **7. Manual verification guide written** — `docs/verification/M0-verification.md`, full product at M0 *(only after step 6)*
