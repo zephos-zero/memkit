@@ -48,8 +48,8 @@ func TestVersionText(t *testing.T) {
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	if got := strings.TrimSpace(stdout); got != "memkit v0.0.1" {
-		t.Errorf("version text = %q, want %q", got, "memkit v0.0.1")
+	if got := strings.TrimSpace(stdout); got != "memkit v0.0.0-devel" {
+		t.Errorf("version text = %q, want %q", got, "memkit v0.0.0-devel")
 	}
 }
 
@@ -59,7 +59,7 @@ func TestVersionJSON(t *testing.T) {
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	if !strings.Contains(stdout, `"name": "memkit"`) || !strings.Contains(stdout, `"version": "0.0.1"`) {
+	if !strings.Contains(stdout, `"name": "memkit"`) || !strings.Contains(stdout, `"version": "0.0.0-devel"`) {
 		t.Errorf("version json = %q, want name and version fields", stdout)
 	}
 }

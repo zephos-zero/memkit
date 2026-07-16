@@ -7,9 +7,11 @@ import (
 	"github.com/zephos-zero/go-boost/render"
 )
 
-// version is the CLI build version, overridable at build time with
-// -ldflags "-X main.version=<v>".
-var version = "0.0.1"
+// version is set at release time via -ldflags "-X main.version=<v>". It is
+// deliberately empty by default: a hardcoded fallback semver makes every
+// `go install`-built binary claim a version it is not. buildinfo.Resolve falls
+// back to the module version the toolchain stamps in, then to a devel sentinel.
+var version string
 
 // newVersionCmd prints this binary's identity and version, honoring -o.
 func (a *app) newVersionCmd() *cobra.Command {
@@ -19,7 +21,7 @@ func (a *app) newVersionCmd() *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return render.Write(cmd.OutOrStdout(), a.cfg.format,
-				buildinfo.Info{Name: "memkit", Version: version})
+				buildinfo.Info{Name: "memkit", Version: buildinfo.Resolve(version)})
 		},
 	}
 }
