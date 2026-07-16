@@ -9,7 +9,9 @@ MODULES  := core memkit memkit-mcp memkit-web
 BINARIES := memkit memkit-mcp memkit-web
 BIN := bin
 
-.PHONY: all build test lint lint-core lint-no-utils fmt tidy release-check docs-serve clean
+REPO_PATH := github.com/zephos-zero/memkit
+
+.PHONY: all build test lint lint-core lint-no-utils fmt tidy gates release-check release docs-serve clean
 
 all: build
 
@@ -44,13 +46,35 @@ lint-no-utils:
 fmt:
 	@for m in $(MODULES); do (cd $$m && golangci-lint fmt ./...); done
 
-## tidy: go mod tidy per module (requires a published go-boost tag)
+## tidy: go mod tidy per module (requires a published go-boost tag — tidy ignores go.work)
 tidy:
 	@for m in $(MODULES); do (cd $$m && go mod tidy); done
 
-## release-check: validate the goreleaser config
-release-check:
+## gates: the release invariants CI enforces — run them before you push, not after
+gates:
+	@fail=0; \
+	echo "== R-TAGPATH: a module's path is its repo path + directory =="; \
+	for m in $(MODULES); do \
+		want="$(REPO_PATH)/$$m"; \
+		got=$$(sed -n 's/^module //p' $$m/go.mod | tr -d '[:space:]'); \
+		if [ "$$want" != "$$got" ]; then \
+			echo "  FAIL $$m/go.mod declares '$$got', expected '$$want' (its tag must be $$m/vX.Y.Z)"; fail=1; \
+		else echo "  ok   $$m -> $$got"; fi; \
+	done; \
+	echo "== R-NOREPLACE: no committed replace (it breaks 'go install pkg@version') =="; \
+	if grep -rnE '^[[:space:]]*replace[[:space:]]' --include=go.mod . ; then \
+		echo "  FAIL — use go.work for local dev"; fail=1; \
+	else echo "  ok   no replace directives"; fi; \
+	exit $$fail
+
+## release-check: the gates plus the goreleaser config
+release-check: gates
 	goreleaser check
+
+## release: cut a lockstep release — make release VERSION=v0.2.0 [DRY=--dry-run]
+release:
+	@test -n "$(VERSION)" || { echo "usage: make release VERSION=vX.Y.Z [DRY=--dry-run]"; exit 1; }
+	./scripts/release.sh $(VERSION) $(DRY)
 
 ## docs-serve: run the Hugo docs site locally
 docs-serve:
