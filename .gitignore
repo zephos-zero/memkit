@@ -1,0 +1,20 @@
+# Build output
+/bin/
+
+# Go workspace file — a local dev convenience (points at the go-boost sibling);
+# released builds pin a published go-boost tag instead. Not committed.
+go.work
+go.work.sum
+
+# Test / coverage artifacts
+*.out
+coverage.*
+*.test
+
+# Hugo build output
+/docs/public/
+/docs/.hugo_build.lock
+/docs/resources/_gen/
+
+# OS / editor
+.DS_Store
