@@ -138,3 +138,52 @@ A Go multi-module workspace so each face releases independently:
   has a stop condition and a waiter. Run `-race` in CI.
 - Commit or push only when asked. Exit gate per milestone: green `rebar lint` + green tests +
   green `golangci-lint`, then tag the affected module(s).
+
+## Commit & changelog discipline
+
+Work lands as a series of **small, atomic commits** — never one giant milestone commit. The
+same granularity governs git commits, changie entries, and go-boost contributions.
+
+- **One unit of work per commit.** A commit is the *smallest full change that stands on its
+  own* — one feature, one implementation, or one fix — and it builds green. A milestone is
+  *many* such commits, each with its own changie fragment.
+- **A changie entry per unit, title-matched.** Every feature/implementation/fix commit gets a
+  `changie new` fragment scoped to the module(s) it touched, and the **fragment body matches
+  the commit title**. One entry = one unit of work.
+- **Descriptions are brief — three parts, never a wall of text:**
+  1. **Summary** — one line; this is the commit title (and the changie body).
+  2. **Why** — one or two sentences of motivation.
+  3. **What** — a short bullet list of the concrete changes.
+- **go-boost obeys the same rules.** Each contributed utility is its own atomic commit +
+  changie entry in the go-boost repo, title-matched, with the same brief three-part body.
+- Pure repo bootstrap (workspace/tooling/changie setup) may land without a product changie
+  entry; everything user-facing gets one.
+
+### Title format — `<gitmoji> <scope>: <summary>`
+
+The gitmoji conveys the *type* (so no `feat:`/`docs:` word); the scope is the component
+(`core`, `cli`, `render`, …); the changie fragment body matches the summary.
+
+| Gitmoji | Code | Use for |
+|---|---|---|
+| ✨ | `:sparkles:` | a feature / new implementation |
+| 🐛 | `:bug:` | a bug fix |
+| ♻️ | `:recycle:` | a refactor (no behavior change) |
+| ⚡ | `:zap:` | an optimization |
+| ⚙️ | `:gear:` | CI, tooling, project config, **and dev-instruction/process files** (CLAUDE.md, Design Charter, Rules Ledger, status board, NOTES) |
+| 📖 | `:book:` | documentation/notes that **describe rather than govern** (NAMING, site content, references) |
+| 🐫 | `:camel:` | bumping dependencies |
+| 🚀 | `:rocket:` | a release / tag |
+| 💥 | `:boom:` | a breaking change |
+
+The ⚙️ vs 📖 test: **if the markdown guides development** (instructions, rules, process,
+tracking) it's ⚙️; **if it merely documents** something it's 📖. Anything not covered
+here → **ask** before committing (extend this table with the answer).
+
+### Semver & tags
+
+- A **feature → minor**; almost everything else → **patch**.
+- **Never auto-bump major.** A major version means a Go module-path change (`…/v2`), which
+  is deliberate and done **by hand**. changie kinds carry `auto:` levels reflecting this
+  (`Added: minor`, all others `patch`); breaking changes (💥) are the human's manual call.
+- Module-path-prefixed tags (`memkit/vX`, `memkit-cli/vX`; go-boost `vX`).
