@@ -2,7 +2,7 @@ module github.com/zephos-zero/memkit/memkit
 
 go 1.25.7
 
-require github.com/zephos-zero/go-boost v0.2.0
+require github.com/zephos-zero/go-boost v0.3.0
 
 require (
 	github.com/fsnotify/fsnotify v1.9.0 // indirect
