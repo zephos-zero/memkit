@@ -20,7 +20,7 @@ one is **Closed**. See [`CLAUDE.md`](CLAUDE.md) for the per-milestone loop and t
 | # | Milestone | Goal (one line) | Status |
 |---|---|---|---|
 | M0 | Foundations | Multi-module workspace, three empty binaries, config/store/pack **location** resolution, go-boost, changie + goreleaser + CI + Design Charter | ✅ Closed |
-| M1 | The pack | Schema-first model; **single-declaration edges** (edge desync impossible by construction); pack lint/show; template engine | ⬜ Not started |
+| M1 | The pack | Schema-first model; **single-declaration edges** (edge desync impossible by construction); pack lint/show; template engine | 🟠 Verifying |
 | M2 | Canonical store + linter v1 | Validated typed note store as a pure **location**; new/get/list/update/rm; linter enforces pack invariants | ⬜ Not started |
 | M3 | Typed graph + linter v2 | link/unlink/resolve with inverse **derived** from the single edge rule; desync count a hard 0 | ⬜ Not started |
 | M4 | Rebar as an API | Changesets + `apply` (all-or-nothing, `--dry-run`); first **conversation-sweep** skill-guide (no binary reads it) | ⬜ Not started |
@@ -70,20 +70,20 @@ separately in the Releases table below. See [`docs/RELEASE-ENGINEERING.md`](docs
 
 ### M1 — The pack
 **MVP:** the model is real, and the 36% dead-edge class is impossible by construction.
-- [ ] 1. Kickoff restatement approved
-- [ ] 2. Implementation complete — this milestone only
-- [ ] 3. Milestone Report posted
-- [ ] 4. Playbook manual test run, real output shown (incl. break-it-on-purpose)
-- [ ] 5. Design-Review Gate self-assessed
-- [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved**
-- [ ] 6a. CRs + Rules-Ledger entries recorded
-- [ ] **7. Manual verification guide written** — `docs/verification/M1-verification.md`, full product at M1 *(only after step 6)*
-- [ ] 7a. Verification guide executed — every step passes
-- [ ] 8. Green gates (lint + tests + `golangci-lint`)
+- [x] 1. Kickoff restatement approved
+- [x] 2. Implementation complete — this milestone only
+- [x] 3. Milestone Report posted
+- [x] 4. Playbook manual test run, real output shown (incl. break-it-on-purpose)
+- [x] 5. Design-Review Gate self-assessed
+- [x] **6. ⛔ HUMAN REVIEW GATE — reviewer approved** (approved, no requested changes)
+- [x] 6a. CRs + Rules-Ledger entries recorded (CR-021…CR-024; R-LEDGER-009)
+- [x] **7. Manual verification guide written** — `docs/verification/M1-verification.md`, full product at M1 *(only after step 6)*
+- [x] 7a. Verification guide executed — every step passes
+- [x] 8. Green gates (lint + tests + `golangci-lint`)
 - [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
-- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
-- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
-- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
+- [ ] 10. **Cut** — `make release VERSION=v0.2.0` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [ ] 11. **Cut proven** — `make release-verify VERSION=v0.2.0` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=v0.2.0`, then record it in the Releases table
 
 ### M2 — Canonical store + linter v1
 **MVP:** a validated canonical store you point at, never one baked into the tool.
@@ -242,3 +242,4 @@ split never quietly becomes "we'll do release engineering later" (R-LEDGER-008).
 | Milestone | Reviewed (date) | Verdict | CRs raised | Rules-Ledger entries | Verification guide |
 |---|---|---|---|---|---|
 | M0 | 2026-07-16 | Approved with changes | CR-009…CR-013 (review); CR-014…CR-020 (release hardening) | R-LEDGER-001…008 | — *waived, never written (see `NOTES.md`)* |
+| M1 | 2026-07-17 | Approved, no changes | CR-021…CR-024 | R-LEDGER-009 | `docs/verification/M1-verification.md` |
