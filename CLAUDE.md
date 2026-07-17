@@ -105,10 +105,10 @@ copy.)
 Three things live in the repo so the product is runnable, but **no binary is aware of their
 contents**:
 
-- **Pack** — configuration-as-data, resolved only from `--pack` › `REBAR_PACK` › config ›
+- **Pack** — configuration-as-data, resolved only from `--pack` › `MEMKIT_PACK` › config ›
   `./packs/<name>`. Validated via JSON Schema; its *values* never appear as Go literals. The
   `packs/engineering/` pack is reference *input*, copied by `init`, never linked into a binary.
-- **Store** — a *location*, never a component. Resolved as `--store` › `REBAR_STORE` › config ›
+- **Store** — a *location*, never a component. Resolved as `--store` › `MEMKIT_STORE` › config ›
   XDG default. We ship no committed production store — only a generator and a test fixture.
 - **Skills** — agent-harness guides that teach an LLM how to drive the binaries. **No binary
   lists, loads, or execs them.** No `skill` command, dispatcher, or runner exists.

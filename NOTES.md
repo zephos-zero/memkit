@@ -3,16 +3,33 @@
 Work intentionally pushed to a later milestone. Every `// TODO(M<n>)` in the code has a line
 here; nothing is implemented ahead of its milestone.
 
+## Resolved in M1
+
+- **TODO(M1) — default pack selection.** Resolved: `discoverDefaultPack` (memkit/locate.go)
+  scans `./packs` when no tier supplies a pack — one entry is used, several is an `errs.Invalid`
+  listing them, none is `errs.NotFound`. Structural, never a hardcoded pack name (R-DECOUPLE).
+
 ## Deferred to a later milestone
 
-- **TODO(M1) — default pack selection.** `resolvePack` resolves an explicitly-supplied pack
-  (arg/env/config) but returns an empty default when none is given. Choosing a default pack
-  (name/discovery) is pack-loading behavior and lands with the pack model in M1.
-  _(memkit/locate.go)_ — resolution is a binary concern (CR-010 / R-LEDGER-001), so this lives
-  in the CLI, not in core.
 - **TODO(M2) — config-file discovery.** The CLI reads a config file only when `--config` is
   passed. Auto-discovery of `memkit.yaml` in the XDG config dir and the store dir lands with
   the store lifecycle in M2. _(memkit/config.go)_
+- **M2 — note lifecycle & store.** Note frontmatter schema; `NoteRepository`;
+  `new/get/list/update/rm`; the note linter (frontmatter/status/provenance rules); the
+  store↔pack pin (`@<hash>`) and `memkit init` writing it; `provenance_exempt` *behavior* (M1
+  only lints it as a type field); `default_status` *consumption* (M1 parses and lint-checks it,
+  nothing reads it yet).
+- **M3 — typed graph.** `link/unlink/resolve`; applying derived inverses to notes;
+  `required_when` *enforcement* over notes (M1 only parses it and lints its statuses);
+  note-level layer-direction checks; a deprecated-relation-in-use lint rule (no relation is
+  deprecated in M1 — `relates_to` was un-deprecated); `fix`.
+- **M7 — units of work.** `unit:` closure/boundary *evaluation and traversal*. The fields are in
+  the pack schema and the linter checks their relations exist, but nothing walks them yet —
+  data in the model is not building ahead of the milestone that gives it behavior.
+- **M9 — presentation & views.** `presentation:` (colors/shapes) and `views/` are deliberately
+  **absent** from the M1 schema and the engineering pack: `additionalProperties:false` forces
+  all-or-nothing, and nothing consumes presentation until the Obsidian/web faces (M9). `unit:`
+  and `provenance_exempt:` are kept because M1 lints them / M2 reads them.
 
 ## Known gaps in the record
 
@@ -43,6 +60,12 @@ environment does not have.
   and never committed, so R-NOREPLACE holds. Once pushed: delete that replace from `go.work` and
   the `go work edit -replace` line in `.github/workflows/ci.yml`, then run `go mod tidy` per
   module (tidy deliberately ignores `go.work`, so it needs the published tag).
+
+  As of M1 the CLI imports `core`, whose own tag (`core/v0.1.0`) is likewise unpushed (no memkit
+  remote), so `go.work` gained a second gitignored dev replace,
+  `github.com/zephos-zero/memkit/core v0.1.0 => ./core`, mirroring the go-boost one. Same rule:
+  it lives only in `go.work`, never in a committed go.mod (R-NOREPLACE), and the release script
+  writes the real `require` pins at cut time.
 
 - **memkit has no git remote.** `scripts/release.sh` cuts and tags locally; pushing, the GitHub
   release, and the clean-clone verification need `origin` configured. **No memkit release may be
