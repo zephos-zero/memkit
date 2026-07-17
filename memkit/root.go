@@ -43,6 +43,6 @@ func newRootCmd() *cobra.Command {
 	f.StringVar(&a.pack, "pack", "", "pack name or directory")
 	f.StringVarP(&a.output, "output", "o", "text", "output format: text|json|yaml")
 
-	root.AddCommand(a.newVersionCmd())
+	root.AddCommand(a.newVersionCmd(), a.newInitCmd(), a.newPackCmd())
 	return root
 }
