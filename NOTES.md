@@ -49,28 +49,31 @@ M0's release rails were rebuilt (CR-014…CR-019); see
 [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md). What remains needs credentials this
 environment does not have.
 
-- **go-boost `v0.2.0` — cut, not pushed (BLOCKER).** Its history is rewritten so each deposit
-  carries a changie fragment (the changelog previously reported only `buildinfo`, because
-  `render` and `xdg` landed with none), `v0.2.0` is an **annotated** tag on the release commit,
-  and `v0.1.0` is verified unmoved at `fba18d7` — it is public and proxy-cached, so it must never
-  move. Pushing is a plain **fast-forward**:
-  `git push origin main && git push origin v0.2.0`.
-  **Until it is pushed:** memkit's modules require `go-boost v0.2.0`, which the module graph
-  cannot resolve, so local dev and CI carry a **versioned `replace` in `go.work`** — gitignored
-  and never committed, so R-NOREPLACE holds. Once pushed: delete that replace from `go.work` and
-  the `go work edit -replace` line in `.github/workflows/ci.yml`, then run `go mod tidy` per
-  module (tidy deliberately ignores `go.work`, so it needs the published tag).
+- **go-boost `v0.2.0` and `v0.3.0` — both cut, not pushed (BLOCKER).** `v0.2.0`'s history is
+  rewritten so each deposit carries a changie fragment (the changelog previously reported only
+  `buildinfo`, because `render` and `xdg` landed with none); `v0.3.0` (`d5981b5`) adds the
+  `schema` package memkit M1 depends on. Both are **annotated** tags on their release commits,
+  and `v0.1.0` is verified unmoved — it is public and proxy-cached, so it must never move. Pushing
+  is a plain **fast-forward**: `git push origin main && git push origin v0.2.0 v0.3.0`.
+  **Until pushed:** memkit's modules require `go-boost v0.3.0`, which the module graph cannot
+  resolve, so local dev and CI carry a **versioned `replace` in `go.work`** (`… v0.3.0 => ../go-boost`)
+  — gitignored and never committed, so R-NOREPLACE holds. Once pushed: bump that replace out of
+  `go.work` and the `go work edit -replace` line in `.github/workflows/ci.yml`, then run
+  `go mod tidy` per module (tidy deliberately ignores `go.work`, so it needs the published tag).
 
-  As of M1 the CLI imports `core`, whose own tag (`core/v0.1.0`) is likewise unpushed (no memkit
-  remote), so `go.work` gained a second gitignored dev replace,
-  `github.com/zephos-zero/memkit/core v0.1.0 => ./core`, mirroring the go-boost one. Same rule:
-  it lives only in `go.work`, never in a committed go.mod (R-NOREPLACE), and the release script
-  writes the real `require` pins at cut time.
+  As of M1 the CLI imports `core`, whose tag (now `core/v0.2.0`) is likewise unpushed (no memkit
+  remote), so `go.work` carries a second gitignored dev replace,
+  `github.com/zephos-zero/memkit/core v0.2.0 => ./core`, mirroring the go-boost one (it tracks the
+  cut version — it was `v0.1.0` before M1's cut). Same rule: it lives only in `go.work`, never in a
+  committed go.mod (R-NOREPLACE), and `scripts/release.sh` writes the real core `require` pins at
+  cut time.
 
-- **memkit has no git remote.** `scripts/release.sh` cuts and tags locally; pushing, the GitHub
-  release, and the clean-clone verification need `origin` configured. **No memkit release may be
-  reported as done until `go install …/memkit/memkit@vX.Y.Z` succeeds in a scratch dir with no
-  `go.work` and reports the tagged version** (R-LEDGER-006).
+- **memkit has no git remote.** `scripts/release.sh` cuts and tags locally (M0 `v0.1.0`, M1
+  `v0.2.0` — both cut, unpublished); pushing, the GitHub release, and the clean-clone verification
+  need `origin` configured. **No memkit release may be reported as done until
+  `go install …/memkit/memkit@vX.Y.Z` succeeds in a scratch dir with no `go.work` and reports the
+  tagged version** (R-LEDGER-006) — which additionally requires the go-boost chain above to be
+  pushed first.
 
 - **Hugo site.** The scaffold builds a minimal landing page; themed rendering of the design docs
   into site pages is Productionizing **P2**. `hugo` must be installed to run `make docs-serve`.
