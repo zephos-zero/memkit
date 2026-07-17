@@ -1,0 +1,199 @@
+# The pack schema — the most load-bearing contract in memkit.
+#
+# JSON Schema is the source of truth (R-SCHEMA). The Go types in pack.gen.go are
+# GENERATED from this file; a pack YAML is VALIDATED against this schema BEFORE
+# it is unmarshalled (CR-006). Authored in YAML so it can carry these comments;
+# converted to JSON at load time.
+#
+# The single rule that keeps R-NOSTRINGKEY and R-DECOUPLE both satisfied:
+#   * ENGINE vocabulary — invented by memkit, closed, safe to `switch` on — is
+#     the ONLY thing that gets a JSON Schema `enum`: `layer_flow` and a closure
+#     step's `dir`. The generator emits those as Go constants.
+#   * PACK-AUTHORED vocabulary — node type ids, relation ids, statuses, layers —
+#     NEVER gets an `enum`. An enum would bake a pack's *values* into the binary
+#     as Go const literals (an R-DECOUPLE violation manufactured by R-SCHEMA).
+#     These stay `type: string`, carry a `goJSONSchema` custom Go type so the
+#     generated struct is typed, and are checked by the LINTER against the pack's
+#     own declarations — never by this schema.
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: urn:zephos-zero:memkit:schema:pack
+title: Pack
+type: object
+additionalProperties: false
+required: [name, version, schema_version, layers, statuses, default_status, types, edges]
+properties:
+  name:
+    type: string
+    minLength: 1
+  version:
+    type: integer
+    minimum: 1
+  schema_version:
+    type: integer
+    minimum: 1
+  description:
+    type: string
+  use_case:
+    type: string
+  # Ordered list; a layer's index is its depth. The linter uses this order for
+  # the layer_flow check; note-level layer checks arrive in M3.
+  layers:
+    type: array
+    minItems: 1
+    items:
+      type: string
+      minLength: 1
+      goJSONSchema:
+        type: Layer
+  statuses:
+    type: array
+    minItems: 1
+    items:
+      $ref: '#/$defs/StatusSpec'
+  # The status a new note takes when none is given. Parsed and lint-checked in
+  # M1; consumed by `new` in M2.
+  default_status:
+    type: string
+    minLength: 1
+    goJSONSchema:
+      type: Status
+  types:
+    type: array
+    minItems: 1
+    items:
+      $ref: '#/$defs/TypeSpec'
+  # The headline of M1: each directed edge is declared ONCE, at pack level, and
+  # the inverse direction is DERIVED. Node types carry no edge map, so the 36%
+  # dead-triple class is impossible by construction.
+  edges:
+    type: array
+    items:
+      $ref: '#/$defs/EdgeRule'
+$defs:
+  StatusSpec:
+    type: object
+    additionalProperties: false
+    required: [id]
+    properties:
+      id:
+        type: string
+        minLength: 1
+        goJSONSchema:
+          type: Status
+      color:
+        type: string
+  TypeSpec:
+    type: object
+    additionalProperties: false
+    required: [id, layer]
+    properties:
+      id:
+        type: string
+        minLength: 1
+        goJSONSchema:
+          type: NodeType
+      layer:
+        type: string
+        minLength: 1
+        goJSONSchema:
+          type: Layer
+      # Optional: defaults to the type id when omitted, so a new type needs zero
+      # boilerplate. The directory-collision lint rule checks the resolved value.
+      directory:
+        type: string
+        minLength: 1
+      provenance_exempt:
+        type: boolean
+      unit:
+        $ref: '#/$defs/UnitRule'
+  EdgeRule:
+    type: object
+    additionalProperties: false
+    # `inverse` is REQUIRED: there is deliberately no way to declare a
+    # one-directional edge. Symmetry is `inverse` equal to `rel` (no symmetric
+    # flag — R-NOEDGE), flowing through the identical derivation.
+    required: [rel, inverse, from, to]
+    properties:
+      rel:
+        type: string
+        minLength: 1
+        goJSONSchema:
+          type: Relation
+      inverse:
+        type: string
+        minLength: 1
+        goJSONSchema:
+          type: Relation
+      from:
+        type: array
+        minItems: 1
+        items:
+          type: string
+          minLength: 1
+          goJSONSchema:
+            type: NodeType
+      to:
+        type: array
+        minItems: 1
+        items:
+          type: string
+          minLength: 1
+          goJSONSchema:
+            type: NodeType
+      required_when:
+        $ref: '#/$defs/RequiredWhen'
+      # ENGINE vocabulary → an enum is correct here. Default (omitted) is `any`.
+      layer_flow:
+        type: string
+        enum: [down, up, same, any]
+  RequiredWhen:
+    type: object
+    additionalProperties: false
+    required: [status, min]
+    properties:
+      status:
+        type: array
+        minItems: 1
+        items:
+          type: string
+          minLength: 1
+          goJSONSchema:
+            type: Status
+      min:
+        type: integer
+        minimum: 0
+  UnitRule:
+    type: object
+    additionalProperties: false
+    properties:
+      closure:
+        type: array
+        items:
+          $ref: '#/$defs/ClosureStep'
+      boundary:
+        type: array
+        items:
+          type: string
+          minLength: 1
+          goJSONSchema:
+            type: Relation
+      max_size:
+        type: integer
+        minimum: 0
+  ClosureStep:
+    type: object
+    additionalProperties: false
+    required: [rel, dir]
+    properties:
+      rel:
+        type: string
+        minLength: 1
+        goJSONSchema:
+          type: Relation
+      # ENGINE vocabulary → enum.
+      dir:
+        type: string
+        enum: [in, out]
+      depth:
+        type: integer
+        minimum: 0

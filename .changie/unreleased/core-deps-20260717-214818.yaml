@@ -1,0 +1,4 @@
+component: core
+kind: deps
+body: bump go-boost to v0.3.0 for the schema helper
+time: 2026-07-17T21:48:18.024389596+01:00

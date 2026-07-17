@@ -1,0 +1,216 @@
+# The engineering pack — reference input, not built-in behavior.
+#
+# This is what a user's own pack would look like: `memkit init` copies it, and no
+# binary is ever linked against its values (R-DECOUPLE). It is authored on M1's
+# single-declaration edge model — every directed edge is declared ONCE under
+# `edges:`, and the inverse direction is DERIVED — so the 36% dead-edge class the
+# old two-sided model produced is impossible here (0 desynced, by construction).
+name: engineering
+version: 1
+schema_version: 1
+description: Engineering knowledge graph pack for typed markdown notes.
+use_case: Software engineering knowledge, ADRs, incidents, code intelligence, and practices.
+
+# Ordered epistemic layers; a layer's position is its depth (raw = 0). The
+# linter uses this order to check an edge rule's layer_flow.
+layers: [raw, synthesis, domain, code-design, dialectic, prescriptive]
+
+statuses:
+  - { id: draft, color: "#9ca3af" }
+  - { id: active, color: "#22c55e" }
+  - { id: accepted, color: "#16a34a" }
+  - { id: in-progress, color: "#3b82f6" }
+  - { id: needs-work, color: "#f97316" }
+  - { id: needs-expanding, color: "#eab308" }
+  - { id: deprecated, color: "#6b7280" }
+  - { id: superseded, color: "#64748b" }
+
+default_status: draft
+
+types:
+  # --- raw: primary sources; provenance-exempt (they are the provenance) ---
+  - { id: document, layer: raw, directory: sources/documents/, provenance_exempt: true }
+  - { id: presentation, layer: raw, directory: sources/presentations/, provenance_exempt: true }
+  - { id: confluence-page, layer: raw, directory: sources/confluence/, provenance_exempt: true }
+  - { id: meeting-note, layer: raw, directory: sources/meetings/, provenance_exempt: true }
+  - { id: external-resource, layer: raw, directory: sources/external/, provenance_exempt: true }
+
+  # --- synthesis: distilled knowledge ---
+  - { id: summary, layer: synthesis, directory: knowledge/summaries/ }
+  - { id: deep-dive, layer: synthesis, directory: knowledge/deep-dives/ }
+  - { id: technology, layer: synthesis, directory: knowledge/technologies/ }
+  - { id: concept, layer: synthesis, directory: knowledge/concepts/ }
+
+  # --- domain: products, people, plans ---
+  - { id: product, layer: domain, directory: knowledge/products/ }
+  - { id: team, layer: domain, directory: knowledge/teams/ }
+  - { id: person, layer: domain, directory: knowledge/people/ }
+  - { id: initiative, layer: domain, directory: planning/initiatives/ }
+  - { id: milestone, layer: domain, directory: planning/milestones/ }
+
+  # --- code-design: the codebase graph ---
+  - id: codebase
+    layer: code-design
+    directory: codebases/
+    unit:
+      closure:
+        - { rel: contains, dir: out, depth: 2 }
+        - { rel: calls, dir: out, depth: 2 }
+        - { rel: depends_on, dir: out }
+      boundary: [depends_on, integrates_with]
+      max_size: 500
+  - { id: component, layer: code-design, directory: codebases/components/ }
+  - { id: function, layer: code-design, directory: codebases/functions/ }
+  - { id: service, layer: code-design, directory: codebases/services/ }
+  - { id: user-flow, layer: code-design, directory: codebases/user-flows/ }
+  - { id: ux-design, layer: code-design, directory: codebases/ux-designs/ }
+  - { id: third-party-tool, layer: code-design, directory: third-party/tools/ }
+
+  # --- dialectic: investigations, decisions, incidents ---
+  - { id: investigation, layer: dialectic, directory: investigations/ }
+  - id: decision
+    layer: dialectic
+    directory: decisions/
+    unit:
+      closure:
+        - { rel: investigated_by, dir: out }
+        - { rel: considered, dir: out }
+        - { rel: chosen, dir: out }
+        - { rel: implemented_by, dir: out, depth: 2 }
+      boundary: [tracked_by]
+      max_size: 60
+  - id: coe
+    layer: dialectic
+    directory: incidents/
+    unit:
+      closure:
+        - { rel: investigated_by, dir: out }
+        - { rel: implemented_by, dir: out, depth: 2 }
+      boundary: [tracked_by, references]
+      max_size: 80
+
+  # --- prescriptive: guidance, contracts, requirements ---
+  - { id: guideline, layer: prescriptive, directory: practices/guidelines/ }
+  - { id: playbook, layer: prescriptive, directory: practices/playbooks/ }
+  - { id: skill, layer: prescriptive, directory: practices/skills/ }
+  - { id: contract, layer: prescriptive, directory: practices/contracts/ }
+  - { id: requirement, layer: prescriptive, directory: requirements/ }
+
+# Each directed edge, declared ONCE. `inverse` is required; the validator derives
+# the reverse direction from it, so legality is symmetric by construction. Sets
+# below are the UNION of the old two-sided declarations — the ~140 triples that
+# used to be dead (one side declared, the other forgot) are now writable.
+edges:
+  - rel: documented_in
+    inverse: documents
+    from: [codebase, coe, concept, contract, decision, guideline, initiative, investigation, milestone, playbook, product, requirement, service, skill, team, technology, third-party-tool, user-flow, ux-design]
+    to: [confluence-page, document, external-resource, meeting-note, presentation]
+  - rel: derived_from
+    inverse: derives
+    from: [deep-dive, summary]
+    to: [confluence-page, document, external-resource, meeting-note, presentation]
+  - rel: contains
+    inverse: part_of
+    from: [codebase, component, initiative, product, service]
+    to: [component, function, milestone, service, user-flow, ux-design]
+  - rel: owned_by
+    inverse: owns
+    from: [codebase, product, service]
+    to: [person, team]
+  - rel: maintains
+    inverse: maintained_by
+    from: [person, team]
+    to: [codebase, component, playbook, service, skill]
+  - rel: authored
+    inverse: authored_by
+    from: [person, team]
+    to: [confluence-page, decision, document, guideline, meeting-note, presentation]
+  - rel: contact_for
+    inverse: contact
+    from: [codebase, product, service, team]
+    to: [codebase, guideline, person, product, service]
+  # New edge (was inexpressible): team membership.
+  - rel: member_of
+    inverse: has_member
+    from: [person]
+    to: [team]
+  - rel: depends_on
+    inverse: dependency_of
+    from: [codebase, component, service, third-party-tool]
+    to: [codebase, component, technology, third-party-tool]
+  - rel: calls
+    inverse: called_by
+    from: [component, function, service, user-flow]
+    to: [component, function, service]
+  - rel: uses
+    inverse: used_by
+    from: [codebase, component, function, guideline, playbook, service, team, user-flow]
+    to: [contract, skill, technology, third-party-tool, ux-design]
+  - rel: exposes
+    inverse: exposed_by
+    from: [codebase, component, function, service]
+    to: [contract, service, user-flow]
+  - rel: about
+    inverse: subject_of
+    from: [deep-dive, playbook, summary]
+    to: [codebase, concept, guideline, initiative, product, service, technology]
+  - rel: implements
+    inverse: implemented_by
+    from: [codebase, component, contract, function, service, skill, user-flow, ux-design]
+    to: [coe, decision, guideline, playbook, requirement]
+  - rel: blocks
+    inverse: blocked_by
+    from: [initiative, requirement]
+    to: [initiative, milestone, requirement]
+  - rel: tracks
+    inverse: tracked_by
+    from: [initiative, milestone]
+    to: [codebase, coe, decision, product, requirement]
+  - rel: investigates
+    inverse: investigated_by
+    from: [investigation]
+    to: [coe, decision, product, requirement, service]
+  - rel: evaluates
+    inverse: evaluated_by
+    from: [deep-dive, investigation]
+    to: [contract, guideline, technology, third-party-tool]
+  - rel: considered
+    inverse: considered_by
+    from: [decision]
+    to: [guideline, technology, third-party-tool]
+  - rel: chosen
+    inverse: chosen_by
+    from: [decision]
+    to: [guideline, technology]
+    required_when: { status: [accepted, active], min: 1 }
+  # New edge: ADR supersession lineage — a queryable edge, not a status a human
+  # must remember to set. Same-layer by construction (decision → decision).
+  - rel: supersedes
+    inverse: superseded_by
+    from: [decision]
+    to: [decision]
+    layer_flow: same
+  # New edge (was inexpressible): incidents point at what they hit.
+  - rel: affects
+    inverse: affected_by
+    from: [coe]
+    to: [service, product, component]
+  # New edge (was inexpressible): a requirement scopes the product it serves.
+  - rel: scopes
+    inverse: scoped_by
+    from: [requirement]
+    to: [product]
+  - rel: references
+    inverse: references
+    from: [coe, confluence-page, deep-dive, document, external-resource, investigation, meeting-note, presentation, summary, ux-design]
+    to: [coe, confluence-page, deep-dive, document, external-resource, investigation, meeting-note, presentation, summary, ux-design]
+  - rel: integrates_with
+    inverse: integrates_with
+    from: [codebase, service, third-party-tool]
+    to: [codebase, service, third-party-tool]
+  # Un-deprecated (M1): the only same-layer link for concepts/technologies/
+  # products/etc. We ship no successor relations this milestone.
+  - rel: relates_to
+    inverse: relates_to
+    from: [concept, guideline, person, playbook, product, requirement, team, technology, third-party-tool]
+    to: [concept, guideline, person, playbook, product, requirement, team, technology, third-party-tool]

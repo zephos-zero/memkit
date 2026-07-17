@@ -1,0 +1,4 @@
+component: memkit
+kind: feat
+body: add pack inspection, init, and default-pack discovery
+time: 2026-07-17T17:24:55.886081638+01:00

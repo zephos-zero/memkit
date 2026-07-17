@@ -59,3 +59,8 @@ alongside the [Design Charter](DESIGN-CHARTER.md).
 - **Rule:** a package earns its own module only for an independent **version cadence**. Dependency weight is never the justification.
 - **Why:** measured against the published go-boost v0.1.0, a clean consumer importing only `errs` gets **one** require line and zero of `config`'s dependencies — Go 1.17 module graph pruning already solved this. Splitting also fragments pkg.go.dev into N disconnected pages, making the "can't find anything" problem worse. Modules are a release boundary, not a taxonomy.
 - **Origin:** release hardening / CR-017.
+
+### R-LEDGER-009 — A schema `enum` is for engine vocabulary only, never pack values
+- **Rule:** in any machine-facing JSON Schema, use `enum` **only** for values memkit itself invents and closes (output formats, finding levels, `layer_flow`, a closure step's `dir`). A value that a **pack, store, or user** authors — node type ids, relations, statuses, layers, and their successors — must stay `type: string` (typed on the Go side via a `goJSONSchema` custom type and checked by a linter), **never** an `enum`. Every Design Gate greps the binaries for pack-value literals and expects zero.
+- **Why:** the code generator emits an `enum` as Go `const` literals compiled into the binary. An `enum` over pack values therefore embeds a pack's *values* into the binary — the exact R-DECOUPLE violation the whole design exists to prevent, this time manufactured *by* R-SCHEMA. The rule has no local symptom (it builds, tests, and lints green); only this standing check catches it. Values are data; only *dispatch* is typed (R-NOSTRINGKEY), through one Parse door.
+- **Origin:** M1 review / CR-022.

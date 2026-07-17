@@ -11,7 +11,7 @@ BIN := bin
 
 REPO_PATH := github.com/zephos-zero/memkit
 
-.PHONY: all build test lint lint-core lint-no-utils fmt tidy gates release-check release release-verify publish docs-serve clean
+.PHONY: all build test lint lint-core lint-no-utils fmt tidy generate generate-check gates release-check release release-verify publish docs-serve clean
 
 all: build
 
@@ -49,6 +49,15 @@ fmt:
 ## tidy: go mod tidy per module (requires a published go-boost tag — tidy ignores go.work)
 tidy:
 	@for m in $(MODULES); do (cd $$m && go mod tidy); done
+
+## generate: regenerate Go types from JSON Schemas (generator version is pinned in the //go:generate line)
+generate:
+	@cd core && go generate ./...
+
+## generate-check: fail if regenerating changes committed output — the schema-first staleness gate
+generate-check: generate
+	@git diff --exit-code -- '*.gen.go' \
+		|| { echo "generated code is stale — run 'make generate' and commit the result"; exit 1; }
 
 ## gates: the release invariants CI enforces — run them before you push, not after
 gates:
