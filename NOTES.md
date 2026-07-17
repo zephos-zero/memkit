@@ -14,6 +14,18 @@ here; nothing is implemented ahead of its milestone.
   passed. Auto-discovery of `memkit.yaml` in the XDG config dir and the store dir lands with
   the store lifecycle in M2. _(memkit/config.go)_
 
+## Known gaps in the record
+
+- **`docs/verification/M0-verification.md` was never written — waived, not deferred.** Gate step 7
+  requires a full-product manual verification guide per milestone. M0's was skipped: the milestone
+  was reviewed (CR-009…CR-013), merged, and cut as `v0.1.0`, and the board was not updated until
+  M1 kickoff. The owner's call at that point was to fix the board and **not** back-fill the guide —
+  a guide reconstructed after the fact, from the code rather than from the act of verifying, proves
+  little, and what it would prove (M0's product surface) is a strict subset of what M1's guide must
+  prove anyway. **The M0 guide will not be written**; `docs/verification/M1-verification.md`
+  is the first in the series and covers the full product through M1, M0's surface included.
+  The `_TEMPLATE.md` numbering starts at M1 — the absence is intentional, not a lost file.
+
 ## Release-hardening close-out status
 
 M0's release rails were rebuilt (CR-014…CR-019); see

@@ -19,7 +19,7 @@ one is **Closed**. See [`CLAUDE.md`](CLAUDE.md) for the per-milestone loop and t
 
 | # | Milestone | Goal (one line) | Status |
 |---|---|---|---|
-| M0 | Foundations | Multi-module workspace, three empty binaries, config/store/pack **location** resolution, go-boost, changie + goreleaser + CI + Design Charter | 🟡 In review |
+| M0 | Foundations | Multi-module workspace, three empty binaries, config/store/pack **location** resolution, go-boost, changie + goreleaser + CI + Design Charter | ✅ Closed |
 | M1 | The pack | Schema-first model; **single-declaration edges** (edge desync impossible by construction); pack lint/show; template engine | ⬜ Not started |
 | M2 | Canonical store + linter v1 | Validated typed note store as a pure **location**; new/get/list/update/rm; linter enforces pack invariants | ⬜ Not started |
 | M3 | Typed graph + linter v2 | link/unlink/resolve with inverse **derived** from the single edge rule; desync count a hard 0 | ⬜ Not started |
@@ -58,15 +58,15 @@ separately in the Releases table below. See [`docs/RELEASE-ENGINEERING.md`](docs
 - [x] 3. Milestone Report posted
 - [x] 4. Playbook "Manual test — expect this" run, real output shown (incl. the depguard "break it on purpose")
 - [x] 5. Design-Review Gate self-assessed (R-BOOST, R-CORE, R-DECOUPLE, R-SCHEMA — each pass/N/A/justified)
-- [ ] **6. ⛔ HUMAN REVIEW GATE — reviewer approved** (Review checklist walked; changes applied & re-approved if requested)
-- [ ] 6a. Accepted changes recorded as CRs in `docs/CHANGELOG-DECISIONS.md`; lessons added to `docs/RULES-LEDGER.md`
-- [ ] **7. Manual verification guide written** — `docs/verification/M0-verification.md`, full product at M0 *(only after step 6)*
-- [ ] 7a. Verification guide executed by the agent — every step passes
-- [ ] 8. Green lint + tests + `golangci-lint`
-- [ ] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
-- [ ] 10. **Cut** — `make release VERSION=vX.Y.Z` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
-- [ ] 11. **Cut proven** — `make release-verify VERSION=vX.Y.Z` (offline) → **Closed**
-- [ ] *(later, independent)* Publish — `make publish VERSION=vX.Y.Z`, then record it in the Releases table
+- [x] **6. ⛔ HUMAN REVIEW GATE — reviewer approved** (Review checklist walked; changes applied & re-approved if requested)
+- [x] 6a. Accepted changes recorded as CRs in `docs/CHANGELOG-DECISIONS.md`; lessons added to `docs/RULES-LEDGER.md`
+- [ ] ~~**7. Manual verification guide written** — `docs/verification/M0-verification.md`~~ — **waived, never written.** A known gap in the record, accepted by the owner rather than back-filled after the fact; see `NOTES.md`. M1's guide covers the product through M1, M0 included.
+- [ ] ~~7a. Verification guide executed by the agent~~ — waived with step 7.
+- [x] 8. Green lint + tests + `golangci-lint`
+- [x] 9. Merge the worktree into `main` (`--no-ff`); delete the worktree branch
+- [x] 10. **Cut** — `make release VERSION=v0.1.0` (changelog batched, requires pinned, **annotated** tags all on the release commit). Local.
+- [x] 11. **Cut proven** — `make release-verify VERSION=v0.1.0` (offline) → **Closed**
+- [ ] *(later, independent)* Publish — `make publish VERSION=v0.1.0`, then record it in the Releases table
 
 ### M1 — The pack
 **MVP:** the model is real, and the 36% dead-edge class is impossible by construction.
@@ -235,10 +235,10 @@ split never quietly becomes "we'll do release engineering later" (R-LEDGER-008).
 
 | Version | Milestone | Cut | Published | Notes |
 |---|---|---|---|---|
-| _(none yet)_ | | | | |
+| v0.1.0 | M0 | ✅ 2026-07-16 (`c5ab415`) | ❌ not published | Five annotated tags on the release commit; `make release-verify VERSION=v0.1.0` passes. **Publishing is blocked on go-boost `v0.2.0`** — memkit's modules require it and it is cut but unpushed, so memkit would publish unbuildable (RELEASE-ENGINEERING §4b). memkit also has no `origin` remote yet. |
 
 ## Review log (append one row per completed review)
 
 | Milestone | Reviewed (date) | Verdict | CRs raised | Rules-Ledger entries | Verification guide |
 |---|---|---|---|---|---|
-| _(none yet)_ | | | | | |
+| M0 | 2026-07-16 | Approved with changes | CR-009…CR-013 (review); CR-014…CR-020 (release hardening) | R-LEDGER-001…008 | — *waived, never written (see `NOTES.md`)* |
