@@ -46,10 +46,16 @@ over, never before** — it must document the reviewed-and-corrected state.
 marked ✅ Closed with all fourteen commits stranded on an unmerged worktree and four structurally
 broken tags. "Green tests, then tag" is not a close.
 
-**Publishing is deliberately *not* a close criterion** (CR-020, R-LEDGER-008): it needs a remote
-and published dependencies — neither is the milestone's to grant, and requiring it would deadlock
-the build. Cutting is local and reversible; publishing is remote and permanent. Track the two
-separately in the Releases table below. See [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md) §4/§7.
+**Publishing is deliberately *not* a close criterion for the local path** (CR-020, R-LEDGER-008):
+it needs a remote and published dependencies — neither is the milestone's to grant, and requiring
+it would deadlock the build. Cutting locally is reversible; publishing is remote and permanent.
+Track the two separately in the Releases table below.
+
+**Since CR-027, a milestone's cut can also be done in CI** — the "Cut release"
+`workflow_dispatch` Action batches, tags, re-proves, and pushes in one deliberately-triggered run,
+which cuts **and** publishes together (R-LEDGER-010). Either path closes the milestone; the CI
+path additionally publishes it in the same act, so choose it deliberately and record which path
+was used below. See [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md) §4/§7.
 
 ### M0 — Foundations
 **MVP:** the skeleton is production-shaped and the decoupling rules are enforced from commit 1.
@@ -229,9 +235,14 @@ still passes a **human review gate** and gets a verification note appended to
 
 ## Releases
 
-One row per cut version. **Cut** is local and closes a milestone; **Published** is a separate,
-irreversible act. A cut that stays unpublished is fine — but it stays *visible* here, so the
-split never quietly becomes "we'll do release engineering later" (R-LEDGER-008).
+One row per cut version. **Cut** closes a milestone; **Published** is remote and irreversible. A
+cut that stays unpublished is fine — but it stays *visible* here, so the split never quietly
+becomes "we'll do release engineering later" (R-LEDGER-008).
+
+Since CR-027, a cut happens one of two ways, and this table should say which: **local**
+(`make release` — cut only, publish separately and later with `make publish`) or **CI**
+(the "Cut release" `workflow_dispatch` Action — cuts and pushes in the same run, so Cut and
+Published typically share a date/commit). Rows below M1 predate CR-027 and are all local cuts.
 
 | Version | Milestone | Cut | Published | Notes |
 |---|---|---|---|---|

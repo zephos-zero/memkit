@@ -21,8 +21,15 @@ Pick one per repo. They are not interchangeable, and mixing them produces the wo
 | Versioning | flat `vX.Y.Z` | **lockstep** — every module, same version, same commit |
 | Tags | `vX.Y.Z` | `vX.Y.Z` (release marker) **+** `<dir>/vX.Y.Z` per module |
 | Changelog | one root `CHANGELOG.md` | one root `CHANGELOG.md`, entries scoped by component |
-| Release | source archive | all binaries + source archive, one GitHub release |
+| Release | `gh release create`, GitHub's auto source archive, changie's fragment as the body | goreleaser: all binaries + GitHub's auto source archive; changie's fragment as the body |
 | Precedent | [golang/tools](https://github.com/golang/tools) | [opentelemetry-go](https://github.com/open-telemetry/opentelemetry-go) ([`versions.yaml`](https://github.com/open-telemetry/opentelemetry-go/blob/main/versions.yaml)) |
+
+Neither repo uploads a custom checksummed source zip (CR-025): GitHub already attaches an
+auto-generated source archive to every release, so a second, hand-rolled one is a redundant copy
+of the same source, not an upgrade over it. go-boost never built binaries in the first place
+(`builds: skip: true`), so removing the zip left goreleaser with nothing to do there at all —
+`gh release create` replaces it directly. memkit keeps goreleaser, because its builds (three
+binaries × six platforms) are genuinely non-redundant artifacts GitHub does not produce for you.
 
 **A third pattern exists and we are not using it**: independently-versioned submodules with a
 per-module changelog plus an aggregate root changelog that links into each module's section.
@@ -158,6 +165,13 @@ start. That was wrong.
 **A milestone closes on the cut.** Cut `v0.1.0`, work the next milestone, cut `v0.2.0`, publish
 both when you choose.
 
+**This table describes the concepts, and still describes the manual/fallback path exactly
+(§4a/§4b).** The path most releases now take is different: a `workflow_dispatch` GitHub Action —
+"Cut release", one per repo — performs the cut **and** the push in a single deliberately-triggered
+CI run (§4c, CR-027). That is a genuine, resolved change to this table's "Milestone" and
+"Reversible" rows for the CI path specifically: see §4c for what still keeps it safe once cut and
+publish happen together.
+
 ### Why cut ≠ publish (don't re-derive the wrong rule)
 
 It is tempting to insist a release "isn't real until you can `go install` it". Resist it — the
@@ -177,7 +191,7 @@ The real cost of decoupling is the opposite of what it looks like: publishing N 
 makes N versions immortal at once, so `make release-verify` carries **more** weight in this mode,
 not less. It runs at every cut, never deferred to publish time.
 
-### 4a. Cut (local — no network)
+### 4a. Cut (local — no network) — the manual/fallback path
 
 **go-boost** (library):
 
@@ -214,7 +228,7 @@ tag exists **and points at that same commit**; every tag is **annotated**; no mo
 a second version (R-LOCKSTEP); the changelog has a **non-empty** section for the version; module
 paths match their directories and no go.mod carries a `replace`.
 
-### 4b. Publish (remote — irreversible)
+### 4b. Publish (remote — irreversible) — the manual/fallback path
 
 ```bash
 make publish VERSION=vX.Y.Z [DRY=--dry-run]
@@ -226,7 +240,9 @@ be published before go-boost `vX.Y.Z`, because its go.mod requires it and would 
 unbuildable.
 
 The push of the flat tag triggers goreleaser → one GitHub release (three binaries × six
-platforms, a checksummed source archive, checksums), and CI then verifies:
+platforms, checksums, plus GitHub's own auto-generated source archive — no custom zip, CR-025),
+with changie's per-version fragment file as the release body (`--release-notes`, CR-026), and CI
+then verifies:
 
 ```bash
 cd "$(mktemp -d)"
@@ -240,6 +256,54 @@ nothing else does.
 cache a version permanently; re-pointing a published tag hands every existing consumer an
 unfixable checksum mismatch. To fix a bad release, publish the next one and `retract` the bad
 one. `go-boost v0.1.0` (`fba18d7`) is public and proxy-cached: it must never move.
+
+### 4c. Cut and publish together, in CI (the default path) — CR-027
+
+Each repo has a `.github/workflows/cut-release.yml`, triggered only by `workflow_dispatch`: a
+human opens Actions → "Cut release" → Run workflow, and types the exact version. In one job it
+runs §4a's cut, §4a's proof (`verify-release.sh` for memkit; an inline structural check for
+go-boost), and §4b's publish — then pushes. That push of the flat tag is what the **existing**
+tag-triggered `release.yml` reacts to, building (memkit only) and creating the GitHub release
+with the changie fragment as its body (§4b, unchanged).
+
+**Why this collapses the table above, and why that's the accepted trade-off, not an oversight.**
+A GitHub Actions runner is ephemeral: a commit and tags it creates have nowhere durable to sit
+"cut but unpushed" the way they can on a human's laptop. The only way to keep what the job just
+built at all is to push it — there is no local disk for it to wait on between reviews. Rather
+than pretend the old local/remote time gap still exists for this path, we name what replaces it
+(R-LEDGER-010):
+
+1. **Nothing fires automatically.** `workflow_dispatch` only — no push or schedule trigger.
+2. **A human types the exact version, every time.** No "latest"/auto-detect.
+3. **Every check runs, and must pass, before the push step** — in the same job, on the same
+   checkout: `scripts/release.sh`'s preflight, then `scripts/verify-release.sh`'s structural
+   proof (memkit), or the equivalent inline checks (go-boost). A broken cut fails the job before
+   anything leaves the runner.
+4. **The job targets the `release` GitHub Environment.** Configuring required reviewers on that
+   environment (Settings → Environments — a one-time repo setting, **not** turned on by this
+   change) reinstates an explicit human pause between "everything computed and verified" and
+   "pushed" — the closest CI equivalent of the old local pause.
+5. **The manual path (§4a/§4b) still exists, unchanged**, and still keeps the original local/remote
+   separation for anyone who wants it — rehearsing offline, or cutting when CI is unavailable.
+   Because the CI job creates a version from scratch (it runs `changie batch` itself), it cannot
+   "adopt" a version someone already cut locally and left unpushed; a locally-cut, unpublished
+   version can only be published later via `make publish` or a manual `git push`, never via this
+   workflow.
+
+**What this means for a milestone's close.** The milestone-close criterion is unchanged in
+substance — merge to `main`, then a **proven cut** (R-LEDGER-005/R-LEDGER-008 still stand as
+written). *How* the cut is produced is now a choice made per release: the manual path (§4a) cuts
+without publishing, exactly as before; the CI path (§4c) cuts **and** publishes in the same act.
+Choosing the CI path for a milestone close therefore also publishes it — make that choice
+deliberately, and record in `milestone.md`'s Releases table which path was used, since "Cut" and
+"Published" will typically carry the same date for a CI-driven release.
+
+Each input, both repos:
+
+| Input | Meaning |
+|---|---|
+| `version` | required, exact, e.g. `v0.4.0` — no defaulting |
+| `push` | default `true`; uncheck to rehearse — the job still cuts and verifies inside the runner, but stops before pushing, so nothing durable results (the commit and tags vanish with the runner) |
 
 ---
 
@@ -258,6 +322,13 @@ One entry per unit of work, and the fragment body **is** the commit summary.
 
 **Semver:** `feat` → minor, everything else → patch. **Major is never automatic** — it means a
 module-path change (`/v2`), done by hand.
+
+**The per-version file is the release body (CR-026).** `changie batch vX.Y.Z` writes
+`.changie/vX.Y.Z.md` *before* folding it into the root `CHANGELOG.md`, and that file is kept
+permanently, committed alongside the changelog. It is exactly the right input for a GitHub
+release's notes — one version's entries, already formatted — so nothing parses `CHANGELOG.md` at
+release time: memkit's tag-triggered `release.yml` passes it to goreleaser via
+`--release-notes=.changie/<tag>.md`; go-boost's passes it to `gh release create --notes-file`.
 
 ### Why changie, and the trap under it
 
@@ -292,6 +363,7 @@ Because none of the above survives on vigilance — all of it already got past a
 | **lockstep** | module tags at a release commit disagreeing on version. |
 | **clean-clone resolve** | the release being a claim rather than a fact. |
 | **depguard (R-CORE)** | core importing a CLI/MCP/web/LLM framework. |
+| **`cut-release.yml` is `workflow_dispatch` only, version required** | an automatic or accidental cut+publish (R-LEDGER-010). |
 
 ---
 
@@ -306,23 +378,31 @@ nothing valid.
 7.  Verification guide written, then executed
 8.  Green gates — make lint, make test, make gates
 9.  Merge the worktree into main (--no-ff), delete the worktree branch
-10. Cut  — make release VERSION=vX.Y.Z          (local; §4a)
-11. Prove — make release-verify VERSION=vX.Y.Z  (local; offline)
+10. Cut, either:
+      (a) locally  — make release VERSION=vX.Y.Z          (§4a; does not publish)
+                      make release-verify VERSION=vX.Y.Z  (§4a; local, offline proof)
+      (b) in CI     — run the "Cut release" GitHub Action  (§4c; cuts AND publishes)
                                   →  ✅ Closed
 
-    Publish — make publish VERSION=vX.Y.Z       (§4b)
-              a SEPARATE act, whenever you are ready. Not part of Closed.
+    If (a): Publish — make publish VERSION=vX.Y.Z         (§4b)
+            a SEPARATE act, whenever you are ready. Not part of Closed.
+    If (b): already published — nothing further to do; record it as such.
 ```
 
-Steps 9–11 are not optional and not deferrable to "P7". A milestone that is not merged and not
+Steps 9–10 are not optional and not deferrable to "P7". A milestone that is not merged and not
 cut is **In progress**, whatever the board says.
 
-**Publishing is deliberately not a close criterion.** It depends on a remote existing and on
-every dependency being published — conditions outside the milestone's control, which would
-otherwise make a milestone permanently uncloseable and block all downstream work. Track it
-per-version in `milestone.md`'s **Releases** table, so an unpublished cut stays *visible* rather
-than quietly forgotten. That visibility is the guard against this split decaying into the same
-"we'll do release engineering in P7" deferral that produced the M0 failure.
+**Publishing is deliberately not a close criterion for path (a).** It depends on a remote
+existing and on every dependency being published — conditions outside the milestone's control,
+which would otherwise make a milestone permanently uncloseable and block all downstream work.
+Track it per-version in `milestone.md`'s **Releases** table, so an unpublished cut stays
+*visible* rather than quietly forgotten. That visibility is the guard against this split decaying
+into the same "we'll do release engineering in P7" deferral that produced the M0 failure.
+
+Path (b) exists because that reasoning does not remove the *choice* — it removes the deadlock.
+Once a remote exists and CI can reach it, running the CI cut is a legitimate, deliberate way to
+close and publish in one step (§4c, R-LEDGER-010); it is simply no longer the *only* way to close.
 
 **Say which one you mean.** A cut is a cut. Only a clean-clone `go install` licenses the word
-*published*. Never report one as the other (R-LEDGER-006).
+*published*. Never report one as the other (R-LEDGER-006) — and when path (b) was used, say so
+plainly rather than describing it as "cut" alone, since it is both.

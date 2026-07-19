@@ -43,14 +43,25 @@ implementation.
 5. **After approval:** apply requested changes, record CRs + Rules-Ledger entries, **then
    write the manual verification guide** (see below) and execute it.
 6. **Close = merge + cut + prove.** Merge the worktree into `main` (`--no-ff`), delete the
-   worktree branch, **cut** the release (`make release VERSION=vX.Y.Z` — batches the changelog,
-   pins requires, annotated tags all on one commit), then **prove the cut**
-   (`make release-verify VERSION=vX.Y.Z`). All of this is **local**. Only then is the milestone
-   Closed.
-   **Publishing is a separate act** (`make publish VERSION=vX.Y.Z`) — done whenever you're ready,
-   and *never* a close criterion: it needs a remote and published dependencies, neither of which
-   the milestone controls. Cut early, publish late; a local tag is free to fix, a published one
-   is permanent. See [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md) §4/§7.
+   worktree branch, then cut the release **one of two ways** (CR-027):
+   - **CI (default)** — Actions → "Cut release" → Run workflow, type the exact version. One
+     `workflow_dispatch` job batches the changelog, pins requires, tags everything (annotated,
+     one commit), **re-proves the cut**, then pushes — cutting and publishing together, in one
+     deliberately-triggered run. See [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md)
+     §4c for what keeps this safe (explicit trigger, human-typed version, pre-push proof, an
+     optional environment approval gate) and for why the old local/remote time gap does not
+     survive inside a single, ephemeral CI run.
+   - **Local (fallback)** — **cut** (`make release VERSION=vX.Y.Z` — batches the changelog, pins
+     requires, annotated tags all on one commit), then **prove the cut**
+     (`make release-verify VERSION=vX.Y.Z`). All of this is **local**. **Publishing is a separate
+     act** (`make publish VERSION=vX.Y.Z`) — done whenever you're ready, and *never* a close
+     criterion here: it needs a remote and published dependencies, neither of which the milestone
+     controls. Cut early, publish late; a local tag is free to fix, a published one is permanent.
+
+   Either way, the milestone is Closed once a cut exists and is proven. Choosing the CI path also
+   publishes it in the same act — make that choice deliberately and record which path was used in
+   `milestone.md`'s Releases table. See
+   [`docs/RELEASE-ENGINEERING.md`](docs/RELEASE-ENGINEERING.md) §4/§7.
 
 ## The two gates — mandatory, in this order
 
@@ -132,8 +143,9 @@ directory, and its tag is `<dir>/vX.Y.Z` (R-TAGPATH — CR-014, superseding CR-0
 - Binary directories are named for their binaries, so `go install …/memkit/memkit@latest`
   produces `memkit`.
 - **Releases are lockstep** (R-LOCKSTEP): every module carries the same version, tagged on the
-  same commit, plus a flat `vX.Y.Z` release marker that drives one goreleaser run. Cut with
-  `scripts/release.sh vX.Y.Z`.
+  same commit, plus a flat `vX.Y.Z` release marker that drives one goreleaser run. Cut via the
+  "Cut release" GitHub Action (`workflow_dispatch`, cuts **and** publishes — CR-027), or locally
+  with `scripts/release.sh vX.Y.Z` (cut only; see `docs/RELEASE-ENGINEERING.md` §4).
 - **Never commit a `replace`** (R-NOREPLACE) — it makes `go install pkg@version` fail. `go.work`
   (gitignored) is the only local-dev wiring.
 - **go-boost** is an *external, single-module* library; every reusable utility we write is
@@ -163,11 +175,12 @@ The full rationale, evidence, and CI gates: [`docs/RELEASE-ENGINEERING.md`](docs
 - No interface with a single implementation. Handle each error exactly once. Every goroutine
   has a stop condition and a waiter. Run `-race` in CI.
 - Commit or push only when asked. **Exit gate per milestone:** green `make lint` + `make test` +
-  `make gates` → **merge the worktree into `main`** → **cut** (`make release VERSION=vX.Y.Z`) →
-  **prove the cut** (`make release-verify`) — all local. "Tag the affected module(s)" is *not* a
-  close: M0 was marked Closed with every commit unmerged and four structurally broken tags
-  (R-LEDGER-005/006). **Publishing** (`make publish`) is separate and never gates a close
-  (R-LEDGER-008).
+  `make gates` → **merge the worktree into `main`** → cut, either the "Cut release"
+  `workflow_dispatch` Action (cuts **and** publishes in one run, CR-027/R-LEDGER-010) or locally
+  via `make release VERSION=vX.Y.Z` → `make release-verify` (cut only, local — publish separately
+  with `make publish`, never a close criterion, R-LEDGER-008). "Tag the affected module(s)" is
+  *not* a close: M0 was marked Closed with every commit unmerged and four structurally broken
+  tags (R-LEDGER-005/006).
 
 ## Commit & changelog discipline
 
