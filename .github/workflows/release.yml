@@ -34,11 +34,16 @@ jobs:
           set -e
           for m in core memkit memkit-mcp memkit-web; do (cd "$m" && go build ./... && go test ./...); done
 
+      # `--release-notes` makes changie's already-batched per-version fragment
+      # file (.changie/<tag>.md, committed by the cut) the release body
+      # verbatim, replacing goreleaser's own (already-disabled) generation
+      # entirely (CR-026). It exists at this exact path because it is the tag
+      # being checked out, not HEAD.
       - uses: goreleaser/goreleaser-action@v6
         with:
           distribution: goreleaser
           version: "~> v2"
-          args: release --clean
+          args: release --clean --release-notes=.changie/${{ github.ref_name }}.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

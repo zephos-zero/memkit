@@ -1,4 +1,4 @@
-# goreleaser — SDK pattern: one release, three binaries, one source archive.
+# goreleaser — SDK pattern: one release, three binaries, GitHub's own source archive.
 #
 # memkit's modules are released in lockstep, so the FLAT tag (vX.Y.Z) drives a
 # single goreleaser run that builds every binary into one GitHub release. The
@@ -66,17 +66,22 @@ archives:
       - goos: windows
         formats: [zip]
 
-# The full source, as a real checksummed asset. GitHub attaches auto-generated
-# source archives to every release, but those carry no checksums.
-source:
-  enabled: true
-  format: zip
-  name_template: "{{ .ProjectName }}_{{ .Version }}_source"
-  prefix_template: "{{ .ProjectName }}-{{ .Version }}/"
+# No custom `source:` block (CR-025): GitHub already attaches an
+# auto-generated source archive to every tag/release. A second, hand-rolled
+# checksummed zip of the same source was redundant with it, not an upgrade
+# over it - the auto archive is what everyone already downloads, and the
+# custom one only added a build step and a review question ("which zip do I
+# want?"). Binaries stay here because they are NOT redundant: three real
+# built artifacts x six platforms, which GitHub does not produce for you.
 
 checksum:
   name_template: "checksums.txt"
 
+# changie owns the changelog (root CHANGELOG.md); goreleaser's own
+# commit-derived one stays disabled. The release BODY comes from changie's
+# per-version fragment file via `--release-notes`, passed as a CLI flag in
+# .github/workflows/release.yml rather than here, because the version (and so
+# the file path, .changie/<version>.md) is only known at tag time.
 changelog:
   disable: true
 
