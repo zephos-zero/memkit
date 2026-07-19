@@ -30,6 +30,11 @@
 # and go.mods from the tagged tree), so a cut re-verifies from anywhere, however
 # far main has moved. Verifying against HEAD would report a valid cut as broken.
 #
+# CR-027: this script is also called directly from the "Cut release" GitHub
+# Action (.github/workflows/cut-release.yml), between the release commit being
+# created and anything being pushed. Its offline-ness is exactly why it can run
+# there: no remote or network access needed.
+#
 # Usage: scripts/verify-release.sh [vX.Y.Z]
 #   with an explicit version: verifies that cut wherever HEAD currently is.
 #   with no argument:         defaults to the flat vX.Y.Z tag pointing at HEAD

@@ -18,6 +18,13 @@
 # The per-module `<dir>/vX.Y.Z` tags exist purely so the Go toolchain can resolve
 # each module. goreleaser never parses them.
 #
+# CR-027: the primary caller of this script is now the "Cut release" GitHub
+# Action (.github/workflows/cut-release.yml), which runs this then
+# scripts/verify-release.sh then scripts/publish.sh in one workflow_dispatch
+# job. This script is unchanged by that — it still only commits and tags
+# locally and never pushes — so it remains exactly as useful for a human
+# rehearsing a cut offline, or cutting without CI at all.
+#
 # Usage: scripts/release.sh v0.2.0 [--dry-run]
 
 set -euo pipefail
@@ -104,10 +111,13 @@ cat <<EOF
 ==> cut ${VERSION}
     tags: ${VERSION} $(printf '%s/'"${VERSION}"' ' "${MODULES[@]}")
 
-    Publish with:
-      git push origin main
-      git push origin ${VERSION} $(printf '%s/'"${VERSION}"' ' "${MODULES[@]}")
+    This local cut is NOT pushed. Prove it first:
+      make release-verify VERSION=${VERSION}
 
-    Then VERIFY it is real (a local tag looks identical to a released one):
-      cd \$(mktemp -d) && go install ${REPO_PATH}/memkit@${VERSION} && memkit version
+    Then publish it (irreversible - see scripts/publish.sh):
+      make publish VERSION=${VERSION}
+
+    (Normally the "Cut release" GitHub Action does all of the above for you in
+    one deliberate, human-triggered run - see .github/workflows/cut-release.yml.
+    Use this local path to rehearse offline or when CI is unavailable.)
 EOF

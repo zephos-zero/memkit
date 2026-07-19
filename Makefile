@@ -81,6 +81,9 @@ release-check: gates
 	goreleaser check
 
 ## release: CUT a lockstep release, locally — make release VERSION=v0.2.0 [DRY=--dry-run]
+## (the "Cut release" GitHub Action runs this + release-verify + publish for you
+## in one workflow_dispatch run — CR-027. Use this target to rehearse offline
+## or when CI is unavailable.)
 release:
 	@test -n "$(VERSION)" || { echo "usage: make release VERSION=vX.Y.Z [DRY=--dry-run]"; exit 1; }
 	./scripts/release.sh $(VERSION) $(DRY)
@@ -90,6 +93,8 @@ release-verify:
 	./scripts/verify-release.sh $(VERSION)
 
 ## publish: push a cut to the remote — IRREVERSIBLE — make publish VERSION=v0.2.0 [DRY=--dry-run]
+## (the "Cut release" GitHub Action does this too, immediately after release +
+## release-verify pass, in the same run — CR-027.)
 publish:
 	@test -n "$(VERSION)" || { echo "usage: make publish VERSION=vX.Y.Z [DRY=--dry-run]"; exit 1; }
 	./scripts/publish.sh $(VERSION) $(DRY)

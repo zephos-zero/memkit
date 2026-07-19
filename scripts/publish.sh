@@ -9,6 +9,13 @@
 #
 # So everything that can be checked is checked here, before the push.
 #
+# CR-027: the primary caller of this script is now the "Cut release" GitHub
+# Action (.github/workflows/cut-release.yml), which runs scripts/release.sh
+# then scripts/verify-release.sh then this script, in that order, in one
+# workflow_dispatch job. This script is unchanged by that - it still runs
+# every one of the checks below before it pushes anything - so it remains
+# exactly as useful for a human publishing a local cut by hand.
+#
 # Usage: scripts/publish.sh vX.Y.Z [--dry-run]
 
 set -euo pipefail

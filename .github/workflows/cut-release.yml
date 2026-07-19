@@ -1,0 +1,103 @@
+name: Cut release
+
+# CR-027: cutting a memkit release - changelog batch/merge, requires-pinning,
+# the release commit, and every annotated tag (flat + one per module, since
+# memkit releases in LOCKSTEP, R-LOCKSTEP) - now runs here instead of a human
+# typing `scripts/release.sh` / `scripts/publish.sh` at a local shell. It
+# reuses those scripts unchanged (do not reimplement their checks in YAML):
+# this job IS their caller.
+#
+# This deliberately collapses the old local-cut / remote-publish gap for the
+# path most releases will now take: a GitHub Actions runner is ephemeral, so a
+# commit and tags built here have nowhere durable to sit "cut but unpushed"
+# the way they could on a human's laptop - the only way to keep them at all is
+# to push them. Pretending the old gap still exists here would be dishonest;
+# see docs/RELEASE-ENGINEERING.md §4/§7 for the full resolution and
+# docs/RULES-LEDGER.md R-LEDGER-010 for what replaces it. In short, safety now
+# comes from:
+#   (a) workflow_dispatch only - nothing fires on a push or a schedule;
+#   (b) a human types the exact version by hand, every time;
+#   (c) scripts/release.sh's preflight AND scripts/verify-release.sh's
+#       structural proof both run, and must both pass, before anything is
+#       pushed, in this same job;
+#   (d) the `release` environment below - configure required reviewers on it
+#       (Settings -> Environments, a one-time repo setting, not done by this
+#       change) to reinstate an explicit human pause between "verified" and
+#       "pushed".
+#
+# The old two-command local path (`make release` then `make publish`) still
+# exists and still keeps the original local/remote separation - use it to
+# rehearse offline, or if this workflow is ever unavailable.
+#
+# Pushing the flat tag is unchanged: it is what the tag-triggered release.yml
+# reacts to, building the three binaries and creating the GitHub release with
+# .changie/<version>.md as its body (CR-026).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to cut, e.g. v0.3.0"
+        required: true
+      push:
+        description: "Push main + all tags once the cut verifies (uncheck to rehearse in CI without pushing anything)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          # actions/checkout does NOT fetch tags by default, even with
+          # fetch-depth: 0. Without this, scripts/release.sh's "tag already
+          # exists" preflight check would silently see no tags at all and
+          # let a duplicate be created - the exact class of "looks fine
+          # locally" bug this repo's release engineering exists to catch.
+          fetch-tags: true
+
+      # actions/checkout leaves HEAD detached even when `ref: main` is a
+      # branch. scripts/release.sh commits and tags on the CURRENT branch;
+      # without a real local `main` to commit onto, the later `git push
+      # origin main` has nothing to push.
+      - name: Check out main as a real branch, not detached HEAD
+        run: git checkout -B main
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+
+      - name: Install changie
+        run: go install github.com/miniscruff/changie@latest
+
+      - name: Configure the release commit's identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Cut ${{ inputs.version }} (preflight, changelog, pin, commit, tags)
+        run: ./scripts/release.sh "${{ inputs.version }}"
+
+      - name: Prove the cut before anything is pushed
+        run: ./scripts/verify-release.sh "${{ inputs.version }}"
+
+      # publish.sh's own checks (remote reachable, tag is on main, every
+      # dependency already published on the proxy) all still apply and run
+      # here, immediately before its push.
+      - name: Push main + tags
+        if: ${{ inputs.push }}
+        run: ./scripts/publish.sh "${{ inputs.version }}"
+
+      - name: Rehearsal only - nothing pushed
+        if: ${{ !inputs.push }}
+        run: |
+          echo "rehearsal: ${{ inputs.version }} was cut and verified in this runner; nothing was pushed."
+          git log --oneline -1
+          git tag -l --points-at HEAD
